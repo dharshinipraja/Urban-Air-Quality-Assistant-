@@ -39,3 +39,9 @@
   .theme-button { grid-column: 2; grid-row: 2; width: 2.75rem; padding: var(--s2); }
 }
 
+.chat-header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s3); }
+.chat-header h2 { margin: 0; font-size: 1rem; }
+.chat-toggle { flex: 0 0 auto; min-height: 2.25rem; padding: 0 var(--s3); border: 1px solid var(--border); border-radius: var(--radius); color: var(--brand-strong); background: var(--surface); font-size: .875rem; }
+.chat-minimized { left: auto; width: min(18rem, calc(100vw - 1rem)); padding: var(--s3); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.chat-minimized .chat-header { margin-bottom: 0; }
+

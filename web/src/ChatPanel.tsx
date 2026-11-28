@@ -20,6 +20,7 @@ export default function ChatPanel({ language }: { language: Language }): JSX.Ele
   const [message, setMessage] = useState('');
   const [reply, setReply] = useState<string>(copy.chatIntro);
   const [busy, setBusy] = useState(false);
+  const [minimized, setMinimized] = useState(false);
   useEffect(() => { setReply(copy.chatIntro); }, [copy.chatIntro]);
   const send = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
@@ -31,5 +32,20 @@ export default function ChatPanel({ language }: { language: Language }): JSX.Ele
     setMessage('');
     setBusy(false);
   };
-  return <aside className="chat" aria-label={copy.chatLabel}><div aria-live="polite" className="chat-message">{busy ? copy.thinking : reply}</div><form onSubmit={send}><label className="visually-hidden" htmlFor="chat-message">{copy.chatPlaceholder}</label><input id="chat-message" value={message} maxLength={500} onChange={(event) => setMessage(event.target.value)} placeholder={copy.chatPlaceholder} /><button type="submit" disabled={busy}>{busy ? copy.sending : copy.send}</button></form></aside>;
+  return <aside className={`chat${minimized ? ' chat-minimized' : ''}`} aria-label={copy.chatLabel}>
+    <header className="chat-header">
+      <h2>{copy.chatLabel}</h2>
+      <button className="chat-toggle" type="button" aria-controls="chat-content" aria-expanded={!minimized} onClick={() => setMinimized((current) => !current)}>
+        {minimized ? copy.expandChat : copy.minimizeChat}
+      </button>
+    </header>
+    <div id="chat-content" hidden={minimized}>
+      <div aria-live="polite" className="chat-message">{busy ? copy.thinking : reply}</div>
+      <form onSubmit={send}>
+        <label className="visually-hidden" htmlFor="chat-message">{copy.chatPlaceholder}</label>
+        <input id="chat-message" value={message} maxLength={500} onChange={(event) => setMessage(event.target.value)} placeholder={copy.chatPlaceholder} />
+        <button type="submit" disabled={busy}>{busy ? copy.sending : copy.send}</button>
+      </form>
+    </div>
+  </aside>;
 }
