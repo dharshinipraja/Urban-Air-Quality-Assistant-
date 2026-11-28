@@ -31,5 +31,11 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build (web + worker dry‑run)
-        run: npm run build
+      - name: Build shared engine
+        run: npm run --workspace shared build
+
+      - name: Build web app
+        run: npm run --workspace web build
+
+      - name: Build Worker dry-run
+        run: npm run --workspace worker build
