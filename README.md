@@ -1,2 +1,93 @@
-# Urban-Air-Quality-Assistant-
- An AI-powered solution that monitors urban air quality, analyzes pollution levels, and provides real-time insights and recommendations to promote healthier, cleaner cities.
+# Urban Air Quality Assistant
+
+Urban Air is a privacy-first air-quality companion for families navigating winter smog. It converts current PM2.5 readings and household context into low-emission routines, indoor air steps, and sustainable alternatives with transparent, conservative impact estimates.
+
+## Chosen vertical
+
+Climate resilience and community health: practical support for households exposed to severe urban air pollution.
+
+## Problem and target users
+
+Families need understandable, location-specific ways to reduce exposure during polluted days, especially when children, older adults, or people with heart or lung conditions are at home. Urban Air combines air-quality model data with household preferences to suggest practical steps. It is designed for households in Indian cities and towns; it does not diagnose illness or replace local public-health advice.
+
+## Approach and logic
+
+The app uses a deterministic TypeScript decision engine so the same AQI and household profile produce the same recommendations. Current modeled PM2.5 is converted to an AQI category, then combined with optional commute, cooking, purifier, and household-risk preferences. Advice is grouped into daily routine, indoor air, and sustainable alternatives. The chat panel uses a small local FAQ and does not send questions to an AI provider.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Household profile in browser] --> W[React web app]
+  L[Optional device location] --> W
+  W -->|same-origin request| A[Cloudflare Worker]
+  A --> O[Open-Meteo air-quality API]
+  O --> D[Deterministic decision engine]
+  P --> D
+  D --> R[Personal action plan]
+  D -->|service unavailable| F[Offline cautious fallback]
+  F --> R
+```
+
+`shared/` contains the pure TypeScript decision engine. It classifies AQI, identifies risk, and produces advice based on commute mode, purifier access, cooking fuel, and high-risk household members. `worker/` validates inputs and obtains current PM2.5 from Open-Meteo. `web/` keeps the profile only in `localStorage`, asks location permission only when the user chooses it, and always has a local fallback.
+
+| Advice group | Example decision |
+|---|---|
+| Daily routine | Elevated AQI recommends rescheduling exertion and a well-fitted N95/FFP2 rather than a cloth mask. |
+| Indoor air | A purifier changes the advice to HEPA use; every household is prompted to avoid indoor burning and wet-mop. |
+| Sustainable alternatives | Car trips are replaced with combined trips/transit; biomass cooking receives a higher-priority cleaner-cooking suggestion. |
+
+## Impact calculation method and limits
+
+Impact values are illustrative ranges attached to recommendation types; they are not calculated from a household's measured exposure and must not be added together. A replaced short car trip uses a fixed approximate CO2 value. Actual benefits vary with mask fit, purifier sizing, ventilation, route, and local pollution. These values are not guarantees or a substitute for measured outcomes; the project should add evidence citations and validation before treating them as research-grade estimates. The app never diagnoses or replaces medical care; households with respiratory conditions, children, older adults, or pregnancy receive an extra caution.
+
+## Efficiency
+
+The frontend lazy-loads the chart and chat panel, draws the forecast with inline SVG, and caches the last reading locally for offline display. The Worker caches provider lookups and applies bounded requests, timeouts, and best-effort rate limits. No charting package or paid service is required.
+
+## Security and privacy
+
+- No accounts or server-side profiles; “Clear saved data” removes browser data.
+- Zod validates API input and bounds locations, text lengths, and request bodies.
+- Advice, chat, and location endpoints reject requests carrying a mismatched `Origin`; user data is not stored on the server.
+- Security headers include CSP, `nosniff`, referrer policy, and a restrictive permissions policy.
+- Open-Meteo requires no key. No secret is shipped to the client.
+
+## Accessibility
+
+The interface uses semantic headings, labelled controls, keyboard-visible focus, a skip link, high-contrast text, text-based AQI categories, and live status updates. It is mobile-first and does not rely on colour alone.
+
+## Testing
+
+Vitest covers the decision engine and Worker advice, chat, and location routes. Provider calls in tests are mocked. The current automated suite contains 14 tests across four test files, including cross-origin rejection and out-of-scope chat handling. Run the checks below before submitting. A full browser-driven accessibility audit and a measured coverage threshold are not currently configured.
+
+## Setup and deployment
+
+Requires Node 20+.
+
+```bash
+npm install
+npm run dev
+```
+
+This starts both the Cloudflare Worker API and the Vite web app. Open the local URL printed by Vite (usually `http://localhost:5173`). Vite proxies `/api` requests to the Worker at `127.0.0.1:8787`; keep the command running to load current modelled air-quality data and forecasts. You can also run `npm run dev:worker` and `npm run dev:web` in separate terminals.
+
+Run linting, type checks, tests, and production builds:
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+Deploy the Worker after authenticating with Cloudflare:
+
+```bash
+npm run deploy
+```
+
+## Assumptions and future work
+
+The app uses US EPA-style PM2.5 AQI conversion. New Delhi is a city-centre starter only until a user confirms another location. India states and districts come from a community mirror of the Ministry of Panchayati Raj Local Government Directory; the source snapshot date is returned by the API. City suggestions come from Open-Meteo's GeoNames-backed geocoder. Reverse addresses use OpenStreetMap Nominatim, and state/district point containment uses the Survey of India / Esri India boundary layer. Confirmed coordinates stay in browser localStorage and are sent to providers only for the requested forecast and explicit verification flows. Provider coverage and freshness can vary: GeoNames does not list every locality, boundary layers may lag recently created districts, and this project does not use nearby regulator monitor readings. See [API documentation](docs/api.md) for routes, caching and limitations.
+
+Location data source references: [India LGD directory (LGD source mirrored by a community API)](https://lgdirectory.gov.in/) · [Open-Meteo / GeoNames](https://open-meteo.com/en/docs/geocoding-api) · [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Survey of India / Esri India boundaries](https://livingatlas.esri.in/server/rest/services/LivingAtlas/IND_AdminBoundary/MapServer).

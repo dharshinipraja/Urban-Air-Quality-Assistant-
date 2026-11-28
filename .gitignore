@@ -1,0 +1,27 @@
+# Node modules
+node_modules/
+
+# Build output and local tool state
+dist/
+coverage/
+.vite/
+.wrangler*/
+*.tsbuildinfo
+test-results/
+
+# Environment files
+.env
+.dev.vars
+
+# IDE files
+.vscode/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

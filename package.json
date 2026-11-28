@@ -1,0 +1,28 @@
+{
+  "private": true,
+  "workspaces": [
+    "shared",
+    "worker",
+    "web",
+    "docs"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "npm run --workspaces typecheck",
+    "test": "vitest run",
+    "build": "npm run --workspaces build",
+    "deploy": "wrangler publish --config ./worker/wrangler.toml",
+    "dev:web": "npm --workspace web run dev",
+    "dev:worker": "npm --workspace worker run dev",
+    "dev": "node scripts/dev.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "eslint": "^8",
+    "eslint-config-prettier": "^9",
+    "eslint-plugin-import": "^2",
+    "prettier": "^3",
+    "typescript": "^5",
+    "vitest": "^5"
+  }
+}
