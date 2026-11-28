@@ -63,7 +63,7 @@ Vitest covers the decision engine and Worker advice, chat, and location routes. 
 
 ## Setup and deployment
 
-Requires Node 20+.
+Requires Node.js 22.12 or newer (required by the current Wrangler release).
 
 ```bash
 npm install
