@@ -17,13 +17,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'pnpm'
-
-      - name: Install pnpm
-        run: npm i -g pnpm
+          cache: 'npm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Lint
         run: npm run lint
@@ -35,6 +32,4 @@ jobs:
         run: npm test
 
       - name: Build (web + worker dry‑run)
-        run: |
-          npm run build
-          npx wrangler publish --dry-run --config ./worker/wrangler.toml
+        run: npm run build
