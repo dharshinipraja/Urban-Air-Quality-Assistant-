@@ -31,10 +31,10 @@ flowchart LR
 
 `shared/` contains the pure TypeScript decision engine. It classifies AQI, identifies risk, and produces advice based on commute mode, purifier access, cooking fuel, and high-risk household members. `worker/` validates inputs and obtains current PM2.5 from Open-Meteo. `web/` keeps the profile only in `localStorage`, asks location permission only when the user chooses it, and always has a local fallback.
 
-| Advice group | Example decision |
-|---|---|
-| Daily routine | Elevated AQI recommends rescheduling exertion and a well-fitted N95/FFP2 rather than a cloth mask. |
-| Indoor air | A purifier changes the advice to HEPA use; every household is prompted to avoid indoor burning and wet-mop. |
+| Advice group             | Example decision                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Daily routine            | Elevated AQI recommends rescheduling exertion and a well-fitted N95/FFP2 rather than a cloth mask.                         |
+| Indoor air               | A purifier changes the advice to HEPA use; every household is prompted to avoid indoor burning and wet-mop.                |
 | Sustainable alternatives | Car trips are replaced with combined trips/transit; biomass cooking receives a higher-priority cleaner-cooking suggestion. |
 
 ## Impact calculation method and limits
@@ -83,8 +83,11 @@ npm run build
 Deploy the Worker after authenticating with Cloudflare:
 
 ```bash
+npx wrangler login
 npm run deploy
 ```
+
+Wrangler prints the deployed `workers.dev` URL when deployment completes. Open that URL to check the app and use it as the project deployed link. Check the API with `<deployed-url>/api/health`. The Cloudflare account must have its `workers.dev` subdomain enabled; otherwise, configure a custom domain in Cloudflare.
 
 ## Assumptions and future work
 

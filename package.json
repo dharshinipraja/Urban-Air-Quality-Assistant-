@@ -11,7 +11,7 @@
     "typecheck": "npm run --workspaces typecheck",
     "test": "vitest run",
     "build": "npm run --workspace shared build && npm run --workspace web build && npm run --workspace worker build",
-    "deploy": "wrangler publish --config ./worker/wrangler.toml",
+    "deploy": "npm run build && wrangler deploy --config ./worker/wrangler.toml",
     "dev:web": "npm --workspace web run dev",
     "dev:worker": "npm --workspace worker run dev",
     "dev": "node scripts/dev.mjs"
