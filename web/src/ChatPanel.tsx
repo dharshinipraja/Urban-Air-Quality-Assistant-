@@ -27,8 +27,11 @@ export default function ChatPanel({ language }: { language: Language }): JSX.Ele
     const question = message.trim();
     if (!question) return;
     setBusy(true);
-    const answer = localAnswer(question, language);
-    setReply(answer);
+    try {
+      const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: question }) });
+      const result = await response.json() as { reply?: unknown };
+      setReply(typeof result.reply === 'string' ? result.reply : localAnswer(question, language));
+    } catch { setReply(localAnswer(question, language)); }
     setMessage('');
     setBusy(false);
   };

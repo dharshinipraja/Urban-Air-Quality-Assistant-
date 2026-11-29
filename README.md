@@ -12,7 +12,7 @@ Families need understandable, location-specific ways to reduce exposure during p
 
 ## Approach and logic
 
-The app uses a deterministic TypeScript decision engine so the same AQI and household profile produce the same recommendations. Current modeled PM2.5 is converted to an AQI category, then combined with optional commute, cooking, purifier, and household-risk preferences. Advice is grouped into daily routine, indoor air, and sustainable alternatives. The chat panel uses a small local FAQ and does not send questions to an AI provider.
+The app uses a deterministic TypeScript decision engine so the same AQI and household profile produce the same recommendations. Current modeled PM2.5 is converted to an AQI category, then combined with optional commute, cooking, purifier, and household-risk preferences. Advice is grouped into daily routine, indoor air, and sustainable alternatives. Gemini 2.0 Flash powers follow-up questions in the chat panel, while the local FAQ provides a reliable fallback when Gemini is unavailable.
 
 ## How it works
 
@@ -25,6 +25,8 @@ flowchart LR
   O --> D[Deterministic decision engine]
   P --> D
   D --> R[Personal action plan]
+  W -->|follow-up question| G[Gemini 2.0 Flash]
+  G --> W
   D -->|service unavailable| F[Offline cautious fallback]
   F --> R
 ```
@@ -52,6 +54,7 @@ The frontend lazy-loads the chart and chat panel, draws the forecast with inline
 - Advice, chat, and location endpoints reject requests carrying a mismatched `Origin`; user data is not stored on the server.
 - Security headers include CSP, `nosniff`, referrer policy, and a restrictive permissions policy.
 - Open-Meteo requires no key. No secret is shipped to the client.
+- Gemini is called only by the Worker. Configure its free-tier key with `npx wrangler secret put GEMINI_API_KEY --config ./worker/wrangler.toml`; it is never sent to the browser.
 
 ## Accessibility
 
