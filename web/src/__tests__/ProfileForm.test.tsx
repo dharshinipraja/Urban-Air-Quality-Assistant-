@@ -21,11 +21,13 @@ describe('household profile controls', () => {
     render(<ProfileForm profile={{}} onChange={onChange} onClear={onClear} labels={COPY.en} />);
 
     fireEvent.change(screen.getByRole('combobox', { name: COPY.en.commute }), { target: { value: 'car' } });
+    fireEvent.change(screen.getByRole('combobox', { name: COPY.en.cooking }), { target: { value: 'biomass' } });
     fireEvent.click(screen.getByRole('checkbox', { name: COPY.en.children }));
     fireEvent.click(screen.getByRole('button', { name: COPY.en.clear }));
 
     expect(onChange).toHaveBeenNthCalledWith(1, 'commuteMode', 'car');
-    expect(onChange).toHaveBeenNthCalledWith(2, 'hasChildren', true);
+    expect(onChange).toHaveBeenNthCalledWith(2, 'cookingFuel', 'biomass');
+    expect(onChange).toHaveBeenNthCalledWith(3, 'hasChildren', true);
     expect(onClear).toHaveBeenCalledOnce();
   });
 
