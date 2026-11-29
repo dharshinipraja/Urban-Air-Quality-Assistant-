@@ -19,6 +19,7 @@ const ChatPanel = lazy(() => import('./ChatPanel'));
 const STARTER: SavedPlace = { id: 'default-delhi-city-centre', lat: 28.6139, lon: 77.209, name: 'New Delhi', state: 'Delhi', district: 'New Delhi', city: 'New Delhi', locality: '', postcode: '', method: 'default' };
 const CACHE_KEY = 'urban-air-last-live-v1';
 const LOCATION_LABEL_MAX_LENGTH = 80;
+const LIVE_REQUEST_TIMEOUT_MS = 12_000;
 type CachedReading = { advice: Advice; forecast: ForecastPoint[]; measurement?: AirMeasurement; observedAt: string; source: string; savedAt: number; lat: number; lon: number };
 
 /** Reads only a structurally valid, same-device last live response. */
@@ -58,7 +59,7 @@ export default function App(): JSX.Element {
     setLoading(true); saveProfile(profile);
     const params = new URLSearchParams({ lat: String(place.lat), lon: String(place.lon), location: place.name.slice(0, LOCATION_LABEL_MAX_LENGTH), ...Object.fromEntries(Object.entries(profile).map(([key, value]) => [key, String(value)])) });
     try {
-      const response = await fetch(`/api/advice?${params}`, { signal: AbortSignal.timeout(8000) });
+      const response = await fetch(`/api/advice?${params}`, { signal: AbortSignal.timeout(LIVE_REQUEST_TIMEOUT_MS) });
       if (!response.ok) throw new Error('Air quality service unavailable');
       const result = await response.json() as { advice: Advice; measurement: AirMeasurement; forecast: ForecastPoint[] };
       const source = `${result.measurement.observedAt} · ${result.measurement.source}`;
