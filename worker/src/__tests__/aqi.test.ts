@@ -135,6 +135,7 @@ describe('Open-Meteo air-quality provider', () => {
     const result = await fetchAirQuality(12.3456, 56.7891, 'https://urban.example');
 
     expect(result).toEqual(cached);
+    expect(match.mock.calls[0][0].url).toContain('/__cache/air-quality/v2?');
     expect(match.mock.calls[0][0].url).toContain('lat=12.346');
     expect(fetch).not.toHaveBeenCalled();
   });
