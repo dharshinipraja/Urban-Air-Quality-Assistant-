@@ -2,7 +2,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { handler } from '../index'
 
-// Helper to simulate a fetch event
 function mockFetch(url: string, opts: RequestInit = {}): Request {
   return new Request(url, opts)
 }
@@ -13,8 +12,7 @@ describe('GET /api/advice', () => {
   });
   it('returns advice for valid query', async () => {
     const req = mockFetch('https://example.com/api/advice?lat=12.34&lon=56.78')
-    const event = { request: req } as any
-    const resp = await handler(event)
+    const resp = await handler({ request: req })
     expect(resp.status).toBe(200)
     const data = await resp.json() as { advice?: unknown; aqi?: unknown }
     expect(data).toHaveProperty('advice')
@@ -23,8 +21,7 @@ describe('GET /api/advice', () => {
 
   it('rejects missing parameters', async () => {
     const req = mockFetch('https://example.com/api/advice')
-    const event = { request: req } as any
-    const resp = await handler(event)
+    const resp = await handler({ request: req })
     expect(resp.status).toBe(400)
     const data = await resp.json() as { error?: string }
     expect(data).toHaveProperty('error')
@@ -34,8 +31,7 @@ describe('GET /api/advice', () => {
     const req = mockFetch('https://example.com/api/advice?lat=12&lon=34', {
       headers: { Origin: 'https://evil.com' }
     })
-    const event = { request: req } as any
-    const resp = await handler(event)
+    const resp = await handler({ request: req })
     expect(resp.status).toBe(403)
     const data = await resp.json() as { error?: string }
     expect(data.error).toContain('Same-origin')

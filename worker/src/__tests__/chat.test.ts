@@ -14,8 +14,7 @@ describe('POST /api/chat', () => {
       headers: { 'Content-Type': 'application/json', Origin: 'https://example.com' },
       body: JSON.stringify(payload)
     })
-    const event = { request: req } as any
-    const resp = await handler(event)
+    const resp = await handler({ request: req })
     expect(resp.status).toBe(200)
     const data = await resp.json() as { reply?: unknown }
     expect(data).toHaveProperty('reply')
@@ -28,8 +27,7 @@ describe('POST /api/chat', () => {
       headers: { 'Content-Type': 'application/json', Origin: 'https://example.com' },
       body: bigPayload
     })
-    const event = { request: req } as any
-    const resp = await handler(event)
+    const resp = await handler({ request: req })
     expect(resp.status).toBe(413)
     const data = await resp.json() as { error?: unknown }
     expect(data).toHaveProperty('error')
@@ -41,8 +39,7 @@ describe('POST /api/chat', () => {
       headers: { 'Content-Type': 'application/json', Origin: 'https://example.com' },
       body: JSON.stringify({})
     })
-    const event = { request: req } as any
-    const resp = await handler(event)
+    const resp = await handler({ request: req })
     expect(resp.status).toBe(400)
     const data = await resp.json() as { error?: string }
     expect(data.error).toContain('short air-quality question')

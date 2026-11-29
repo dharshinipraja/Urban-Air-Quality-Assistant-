@@ -62,7 +62,7 @@ The interface uses semantic headings, labelled controls, keyboard-visible focus,
 
 ## Testing
 
-Vitest covers the decision engine and Worker advice, chat, and location routes. Provider calls in tests are mocked. The current automated suite contains 14 tests across four test files, including cross-origin rejection and out-of-scope chat handling. Run the checks below before submitting. A full browser-driven accessibility audit and a measured coverage threshold are not currently configured.
+Vitest covers AQI category boundaries, household-specific decision rules, impact metadata, accessible profile controls, and Worker advice, chat, and location routes. Provider calls in tests are mocked. The automated suite contains 40 tests across five test files, including axe checks, cross-origin rejection, and out-of-scope chat handling. Generate a coverage report with `npm run --workspace web test:coverage`; a repository-wide coverage threshold and full browser-driven accessibility audit are not currently configured.
 
 ## Setup and deployment
 
