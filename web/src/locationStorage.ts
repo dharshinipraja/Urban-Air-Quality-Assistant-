@@ -1,6 +1,17 @@
 import type { SavedPlace } from './locationTypes';
 
 const LOCATION_KEY = 'urban-air-confirmed-location-v1';
+const DEVICE_LOCATION_KEY = 'urban-air-device-location-enabled-v1';
+
+/** Loads the saved preference for using the browser's device location. */
+export function loadDeviceLocationEnabled(): boolean {
+  try { return localStorage.getItem(DEVICE_LOCATION_KEY) !== 'false'; } catch { return true; }
+}
+
+/** Saves whether this app may request the browser's device location. */
+export function saveDeviceLocationEnabled(enabled: boolean): void {
+  try { localStorage.setItem(DEVICE_LOCATION_KEY, String(enabled)); } catch { /* Keep the preference in memory if storage is unavailable. */ }
+}
 
 /** Loads a saved, range-validated location; invalid browser data is ignored. */
 export function loadLocation(): SavedPlace | null {
@@ -21,4 +32,4 @@ export function loadLocation(): SavedPlace | null {
 export function saveLocation(place: SavedPlace): void { try { localStorage.setItem(LOCATION_KEY, JSON.stringify(place)); } catch { /* Keep the selected location in memory if storage is unavailable. */ } }
 
 /** Removes the user-confirmed location from this browser. */
-export function clearLocation(): void { try { localStorage.removeItem(LOCATION_KEY); } catch { /* The current in-memory location can still be reset. */ } }
+export function clearLocation(): void { try { localStorage.removeItem(LOCATION_KEY); localStorage.removeItem(DEVICE_LOCATION_KEY); } catch { /* The current in-memory location can still be reset. */ } }
