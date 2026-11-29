@@ -53,7 +53,7 @@ export default function App(): JSX.Element {
   const copy = COPY[language];
   const sensitive = useMemo(() => Boolean(profile.hasChildren || profile.hasElderly || profile.hasRespiratoryCondition || profile.pregnancy), [profile]);
   useEffect(() => { document.documentElement.dataset.theme = theme; saveTheme(theme); }, [theme]);
-  useEffect(() => { document.documentElement.lang = language; document.title = language === 'en' ? 'Urban Air | Winter smog support' : language === 'hi' ? 'अर्बन एयर | वायु गुणवत्ता सहायता' : 'அர்பன் ஏர் | காற்றுத் தர உதவி'; }, [language]);
+  useEffect(() => { document.documentElement.lang = language; document.title = copy.pageTitle; }, [copy.pageTitle, language]);
   const updateProfile = (key: keyof Profile, value: Profile[keyof Profile]): void => setProfile((current) => ({ ...current, [key]: value }));
   const refresh = async (): Promise<void> => {
     setLoading(true); saveProfile(profile);
