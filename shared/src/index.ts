@@ -10,13 +10,13 @@ export interface Profile {
   pregnancy?: boolean;
 }
 
-/** A single, actionable recommendation with deliberately conservative impact estimates. */
+/** A single actionable recommendation with qualitative, non-quantified impact information. */
 export interface Recommendation {
   id: string;
   title: string;
   why: string;
   priority: 'high' | 'medium' | 'low';
-  impact: { exposureReductionPctRange: string; co2SavedGrams?: number; basis: string };
+  impact: { exposureImpact: string; basis: string };
 }
 
 /** The deterministic advice returned by the decision engine. */
@@ -45,8 +45,17 @@ export interface AdviceContext {
   forecast?: readonly AdviceForecastPoint[];
 }
 
-const IMPACT_BASIS =
-  'Approximate exposure reduction; actual benefit depends on fit, room size, and outdoor pollution.';
+const QUALITATIVE_IMPACT_BASIS =
+  'Qualitative only; this is not a measured or universal percentage and depends on local conditions.';
+const LOCATION_FALLBACK = 'Your location';
+const MAX_LOCATION_LENGTH = 80;
+const AQI_MIN = 0;
+const AQI_MAX = 500;
+
+function recommendationImpact(exposureImpact: string): Recommendation['impact'] {
+  return { exposureImpact, basis: QUALITATIVE_IMPACT_BASIS };
+}
+
 const categoryFor = (aqi: number): { category: string; risk: string } => {
   if (aqi <= 50) return { category: 'Good', risk: 'Low' };
   if (aqi <= 100) return { category: 'Moderate', risk: 'Moderate' };
@@ -65,7 +74,9 @@ export function buildAdvice(
   profile: Profile = {},
   context: AdviceContext = {}
 ): Advice {
-  const safeAqi = Math.max(0, Math.round(aqi));
+  const safeAqi = Number.isFinite(aqi) ? Math.min(AQI_MAX, Math.max(AQI_MIN, Math.round(aqi))) : 0;
+  const safePm25 = Number.isFinite(pm25) ? Math.max(0, Math.round(pm25)) : 0;
+  const safeLocation = location.trim().slice(0, MAX_LOCATION_LENGTH) || LOCATION_FALLBACK;
   const level = categoryFor(safeAqi);
   const sensitive = Boolean(
     profile.hasChildren ||
@@ -75,6 +86,31 @@ export function buildAdvice(
   );
   const highPollution = safeAqi > 100;
   const forecastWindow = bestCleanerWindow(context.forecast, safeAqi);
+  const routine = buildDailyRoutine(safeAqi, profile, forecastWindow);
+  const indoor = buildIndoorRecommendations(safeAqi, profile);
+  const sustainable = buildSustainableRecommendations(profile);
+  return {
+    location: safeLocation,
+    aqi: safeAqi,
+    pm25: safePm25,
+    category: level.category,
+    risk: level.risk,
+    summary: `${level.category} air quality in ${safeLocation}. ${sensitive && highPollution ? 'Sensitive household members should reduce outdoor exposure today.' : 'Use the steps below to reduce avoidable exposure.'}`,
+    dailyRoutine: routine,
+    indoorAir: indoor,
+    sustainableAlternatives: sustainable,
+    medicalNote: sensitive
+      ? 'This is general air-quality guidance, not medical advice. If symptoms worsen or you have a heart or lung condition, contact a clinician.'
+      : undefined,
+  };
+}
+
+function buildDailyRoutine(
+  aqi: number,
+  profile: Profile,
+  forecastWindow: string | null
+): Recommendation[] {
+  const highPollution = aqi > 100;
   const routine: Recommendation[] = [
     {
       id: 'timing',
@@ -87,10 +123,9 @@ export function buildAdvice(
           ? 'Avoid strenuous roadside activity while pollution is elevated.'
           : 'Conditions can change quickly during winter inversions.',
       priority: highPollution ? 'high' : 'low',
-      impact: {
-        exposureReductionPctRange: highPollution ? '20–50%' : '5–15%',
-        basis: IMPACT_BASIS,
-      },
+      impact: recommendationImpact(
+        'Rescheduling optional outdoor activity can avoid higher-pollution hours.'
+      ),
     },
     {
       id: 'mask',
@@ -99,7 +134,9 @@ export function buildAdvice(
         : 'Keep a well-fitted mask ready',
       why: 'Cloth masks do not filter fine particles effectively.',
       priority: highPollution ? 'high' : 'low',
-      impact: { exposureReductionPctRange: '30–60%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'A well-fitted respirator can filter more fine particles than a cloth face covering.'
+      ),
     },
   ];
   if (profile.commuteMode === 'car')
@@ -108,7 +145,9 @@ export function buildAdvice(
       title: 'Use recirculation in slow traffic',
       why: 'This can reduce intake of roadside exhaust; open windows after leaving traffic.',
       priority: 'medium',
-      impact: { exposureReductionPctRange: '10–30%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'Cabin recirculation may reduce intake of roadside exhaust in slow traffic.'
+      ),
     });
   if (profile.commuteMode === 'bike' || profile.commuteMode === 'walk')
     routine.push({
@@ -116,8 +155,15 @@ export function buildAdvice(
       title: 'Choose a quieter, greener route',
       why: 'A street one block from traffic can have less direct exhaust exposure.',
       priority: 'medium',
-      impact: { exposureReductionPctRange: '10–25%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'A route away from traffic may reduce direct exposure to roadside exhaust.'
+      ),
     });
+  return routine;
+}
+
+function buildIndoorRecommendations(aqi: number, profile: Profile): Recommendation[] {
+  const highPollution = aqi > 100;
   const indoor: Recommendation[] = [
     {
       id: 'seal',
@@ -127,21 +173,27 @@ export function buildAdvice(
           ? 'Seal obvious gaps around exterior doors and windows during pollution peaks.'
           : 'Keep apartment windows facing busy roads closed during pollution peaks.',
       priority: highPollution ? 'high' : 'medium',
-      impact: { exposureReductionPctRange: '10–25%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'Closing obvious gaps can reduce direct entry of outdoor particles.'
+      ),
     },
     {
       id: 'clean',
       title: 'Wet-mop instead of dry dusting',
       why: 'Wet cleaning avoids stirring settled particles back into the air.',
       priority: 'medium',
-      impact: { exposureReductionPctRange: '5–15%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'Wet cleaning avoids resuspending as much settled dust as dry dusting.'
+      ),
     },
     {
       id: 'burning',
       title: 'Skip incense, candles, smoking and indoor burning',
       why: 'These sources add fine particles indoors when outdoor air is already polluted.',
       priority: 'high',
-      impact: { exposureReductionPctRange: '10–35%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'Avoiding indoor combustion removes avoidable particle sources.'
+      ),
     },
   ];
   indoor.unshift(
@@ -151,27 +203,33 @@ export function buildAdvice(
           title: 'Run your purifier on an appropriate setting',
           why: 'Use a clean HEPA filter in the room where people spend the most time.',
           priority: 'high',
-          impact: { exposureReductionPctRange: '30–70%', basis: IMPACT_BASIS },
+          impact: recommendationImpact(
+            'A correctly sized HEPA purifier can reduce airborne particles in its room.'
+          ),
         }
       : {
           id: 'filter-room',
           title: 'Create one cleaner room',
           why: 'Keep doors closed and reduce particle sources in the room used for sleeping.',
           priority: 'high',
-          impact: { exposureReductionPctRange: '10–30%', basis: IMPACT_BASIS },
+          impact: recommendationImpact(
+            'A cleaner room limits particle sources where people spend time.'
+          ),
         }
   );
-  const sustainable: Recommendation[] = [
+  return indoor;
+}
+
+function buildSustainableRecommendations(profile: Profile): Recommendation[] {
+  return [
     {
       id: 'transit',
       title: 'Combine trips or use public transit when practical',
       why: 'Fewer individual car trips reduce local tailpipe pollution.',
       priority: 'medium',
-      impact: {
-        exposureReductionPctRange: 'community benefit',
-        co2SavedGrams: 1200,
-        basis: 'Approximate CO₂ avoided per replaced short car trip.',
-      },
+      impact: recommendationImpact(
+        'Replacing a solo car trip can reduce local tailpipe emissions; the amount varies by trip and vehicle.'
+      ),
     },
     {
       id: 'cooking',
@@ -181,23 +239,11 @@ export function buildAdvice(
           : 'Use exhaust ventilation while cooking',
       why: 'Cleaner cooking reduces harmful indoor smoke and neighbourhood emissions.',
       priority: profile.cookingFuel === 'biomass' ? 'high' : 'medium',
-      impact: { exposureReductionPctRange: '10–40%', basis: IMPACT_BASIS },
+      impact: recommendationImpact(
+        'Cleaner cooking can reduce indoor smoke and combustion emissions.'
+      ),
     },
   ];
-  return {
-    location,
-    aqi: safeAqi,
-    pm25: Math.max(0, Math.round(pm25)),
-    category: level.category,
-    risk: level.risk,
-    summary: `${level.category} air quality in ${location}. ${sensitive && highPollution ? 'Sensitive household members should reduce outdoor exposure today.' : 'Use the steps below to reduce avoidable exposure.'}`,
-    dailyRoutine: routine,
-    indoorAir: indoor,
-    sustainableAlternatives: sustainable,
-    medicalNote: sensitive
-      ? 'This is general air-quality guidance, not medical advice. If symptoms worsen or you have a heart or lung condition, contact a clinician.'
-      : undefined,
-  };
 }
 
 /** Selects the lowest forecast AQI below current conditions, preserving provider order on ties. */

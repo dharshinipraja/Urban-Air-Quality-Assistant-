@@ -24,6 +24,7 @@ describe('air-quality chat panel', () => {
     expect(fetch).toHaveBeenCalledWith('/api/chat', expect.objectContaining({ method: 'POST' }));
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({
       message: 'What mask should I wear?',
+      language: 'en',
     });
   });
 
@@ -106,14 +107,17 @@ describe('air-quality chat panel', () => {
     expect(await screen.findByText(answer)).toBeTruthy();
   });
 
-  it.each(['hi', 'ta'] as const)('provides localized offline mask guidance in %s', async language => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
-    render(<ChatPanel language={language} />);
-    fireEvent.change(screen.getByLabelText(COPY[language].chatPlaceholder), {
-      target: { value: 'mask' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: COPY[language].send }));
+  it.each(['hi', 'ta'] as const)(
+    'provides localized offline mask guidance in %s',
+    async language => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+      render(<ChatPanel language={language} />);
+      fireEvent.change(screen.getByLabelText(COPY[language].chatPlaceholder), {
+        target: { value: 'mask' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: COPY[language].send }));
 
-    expect(await screen.findByText(new RegExp(language === 'hi' ? 'N95' : 'N95'))).toBeTruthy();
-  });
+      expect(await screen.findByText(new RegExp(language === 'hi' ? 'N95' : 'N95'))).toBeTruthy();
+    }
+  );
 });

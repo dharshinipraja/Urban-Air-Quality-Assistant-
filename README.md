@@ -1,6 +1,6 @@
 # Urban Air Quality Assistant
 
-Urban Air is a privacy-first air-quality companion for families navigating winter smog. It converts current PM2.5 readings and household context into low-emission routines, indoor air steps, and sustainable alternatives with transparent, conservative impact estimates.
+Urban Air is a privacy-first air-quality companion for families navigating winter smog. It converts current modelled PM2.5 and household context into low-emission routines, indoor air steps, and sustainable alternatives with transparent, qualitative impact explanations.
 
 ## Chosen vertical
 
@@ -12,7 +12,7 @@ Families need understandable, location-specific ways to reduce exposure during p
 
 ## Approach and logic
 
-The app uses a deterministic TypeScript decision engine so the same AQI and household profile produce the same recommendations. Current modeled PM2.5 is converted to an AQI category, then combined with optional commute, cooking, purifier, and household-risk preferences. Advice is grouped into daily routine, indoor air, and sustainable alternatives. Gemini 2.0 Flash powers follow-up questions in the chat panel, while the local FAQ provides a reliable fallback when Gemini is unavailable.
+The app uses a deterministic TypeScript decision engine so the same modelled AQI and household profile produce the same recommendations. Current modelled PM2.5 is mapped to the 2024 U.S. EPA breakpoints, then combined with optional commute, cooking, purifier, and household-risk preferences. Advice is grouped into daily routine, indoor air, and sustainable alternatives. Gemini 3.8 Flash powers follow-up questions in the chat panel, while localized local guidance provides a reliable fallback when Gemini is unavailable.
 
 ## How it works
 
@@ -25,7 +25,7 @@ flowchart LR
   O --> D[Deterministic decision engine]
   P --> D
   D --> R[Personal action plan]
-  W -->|follow-up question| G[Gemini 2.0 Flash]
+  W -->|follow-up question| G[Gemini 3.8 Flash]
   G --> W
   D -->|service unavailable| F[Offline cautious fallback]
   F --> R
@@ -41,11 +41,11 @@ flowchart LR
 
 ## Impact calculation method and limits
 
-Impact values are illustrative ranges attached to recommendation types; they are not calculated from a household's measured exposure and must not be added together. A replaced short car trip uses a fixed approximate CO2 value. Actual benefits vary with mask fit, purifier sizing, ventilation, route, and local pollution. These values are not guarantees or a substitute for measured outcomes; the project should add evidence citations and validation before treating them as research-grade estimates. The app never diagnoses or replaces medical care; households with respiratory conditions, children, older adults, or pregnancy receive an extra caution.
+The app shows qualitative explanations rather than unsupported exposure-reduction percentages or fixed CO2 savings. The effect of a mask, purifier, route, or cooking change depends on factors this app does not measure; a CO2 estimate would also require a defined trip, vehicle, and occupancy baseline. Modelled hourly PM2.5 is mapped to the 2024 U.S. EPA 24-hour concentration breakpoints and is shown only as a model-based AQI estimate, not as an official monitor AQI. EPA's reporting calculation truncates PM2.5 concentrations to one decimal before calculating the index; see [40 CFR Part 50, Appendix G](https://www.epa.gov/system/files/documents/2024-04/2024-pm-naaqs-fr-published.pdf). The app never diagnoses or replaces medical care; households with respiratory conditions, children, older adults, or pregnancy receive an extra caution.
 
 ## Efficiency
 
-The frontend lazy-loads the chart and chat panel, draws the forecast with inline SVG, and caches the last reading locally for offline display. The Worker caches provider lookups and applies bounded requests, timeouts, and best-effort rate limits. No charting package or paid service is required.
+The frontend lazy-loads the chart and chat panel, draws the forecast with inline SVG, and caches the last reading locally for offline display. The Worker caches provider lookups and applies bounded requests, timeouts, and Cache API based best-effort per-IP throttling. Cache throttling is isolate/colo-local and is not a distributed abuse-control guarantee. No charting package or paid service is required.
 
 ## Security and privacy
 
@@ -54,7 +54,7 @@ The frontend lazy-loads the chart and chat panel, draws the forecast with inline
 - Advice, chat, and location endpoints reject requests carrying a mismatched `Origin`; user data is not stored on the server.
 - Security headers include CSP, `nosniff`, referrer policy, and a restrictive permissions policy.
 - Open-Meteo requires no key. No secret is shipped to the client.
-- Gemini is called only by the Worker. Configure its free-tier key with `npx wrangler secret put GEMINI_API_KEY --config ./worker/wrangler.toml`; it is never sent to the browser.
+- Gemini is called only by the Worker. Configure its free-tier key with `npx wrangler secret put GEMINI_API_KEY --config ./worker/wrangler.toml`; it is sent to Google in the documented request header and never shipped to the browser or placed in the request URL. Medical diagnosis requests receive a local refusal without a model call.
 
 ## Accessibility
 
@@ -94,6 +94,6 @@ Wrangler prints the deployed `workers.dev` URL when deployment completes. Open t
 
 ## Assumptions and future work
 
-The app uses US EPA-style PM2.5 AQI conversion. New Delhi is a city-centre starter only until a user confirms another location. India states and districts come from a community mirror of the Ministry of Panchayati Raj Local Government Directory; the source snapshot date is returned by the API. City suggestions come from Open-Meteo's GeoNames-backed geocoder. Reverse addresses use OpenStreetMap Nominatim, and state/district point containment uses the Survey of India / Esri India boundary layer. Confirmed coordinates stay in browser localStorage and are sent to providers only for the requested forecast and explicit verification flows. Provider coverage and freshness can vary: GeoNames does not list every locality, boundary layers may lag recently created districts, and this project does not use nearby regulator monitor readings. See [API documentation](docs/api.md) for routes, caching and limitations.
+The app maps modelled current PM2.5 to the 2024 US EPA 24-hour breakpoints as an estimate, not an official measured AQI. New Delhi is a city-centre starter only until a user confirms another location. India states and districts come from a community mirror of the Ministry of Panchayati Raj Local Government Directory; the source snapshot date is returned by the API. City suggestions come from Open-Meteo's GeoNames-backed geocoder. Reverse addresses use OpenStreetMap Nominatim, and state/district point containment uses the Survey of India / Esri India boundary layer. Confirmed coordinates stay in browser localStorage and are sent to providers only for the requested forecast and explicit verification flows. Provider coverage and freshness can vary: GeoNames does not list every locality, boundary layers may lag recently created districts, and this project does not use nearby regulator monitor readings. See [API documentation](docs/api.md) for routes, caching and limitations.
 
 Location data source references: [India LGD directory (LGD source mirrored by a community API)](https://lgdirectory.gov.in/) · [Open-Meteo / GeoNames](https://open-meteo.com/en/docs/geocoding-api) · [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Survey of India / Esri India boundaries](https://livingatlas.esri.in/server/rest/services/LivingAtlas/IND_AdminBoundary/MapServer).

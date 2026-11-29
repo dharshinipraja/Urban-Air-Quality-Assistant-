@@ -31,13 +31,17 @@ const RETRY_DELAY_MS = 250;
 const MAX_ATTEMPTS = 2;
 const CACHE_TTL_SECONDS = 15 * 60;
 const CACHE_PATH = '/__cache/air-quality';
+const PM25_DECIMAL_SCALE = 10;
+const PM25_TRUNCATION_EPSILON = 1e-9;
+const MAX_PM25_FOR_AQI_500 = 325.4;
+const MAX_AQI = 500;
 const AQI_POINTS = [
-  [0, 12, 0, 50],
-  [12.1, 35.4, 51, 100],
+  [0, 9, 0, 50],
+  [9.1, 35.4, 51, 100],
   [35.5, 55.4, 101, 150],
-  [55.5, 150.4, 151, 200],
-  [150.5, 250.4, 201, 300],
-  [250.5, 500.4, 301, 500],
+  [55.5, 125.4, 151, 200],
+  [125.5, 225.4, 201, 300],
+  [225.5, 325.4, 301, 500],
 ] as const;
 const numericValue = z.number().finite();
 const nullableNumericValue = numericValue.nullable();
@@ -58,15 +62,18 @@ const airQualityResultSchema = z.object({
 });
 type EdgeCache = Pick<Cache, 'match' | 'put'>;
 
-/** Converts PM2.5 in µg/m³ to the documented US EPA AQI breakpoints. */
+/** Maps modelled PM2.5 to the 2024 US EPA AQI breakpoints as an estimate, not an official AQI. */
 export function pm25ToAqi(value: number): number {
   if (!Number.isFinite(value)) throw new TypeError('PM2.5 must be a finite number.');
-  const concentration = Math.max(0, value);
+  const concentration =
+    Math.floor(Math.max(0, value) * PM25_DECIMAL_SCALE + PM25_TRUNCATION_EPSILON) /
+    PM25_DECIMAL_SCALE;
   const point = AQI_POINTS.find(entry => concentration <= entry[1]) ?? AQI_POINTS.at(-1)!;
   const interpolated =
-    ((point[3] - point[2]) / (point[1] - point[0])) * (Math.min(concentration, 500.4) - point[0]) +
+    ((point[3] - point[2]) / (point[1] - point[0])) *
+      (Math.min(concentration, MAX_PM25_FOR_AQI_500) - point[0]) +
     point[2];
-  return Math.max(0, Math.min(500, Math.round(interpolated)));
+  return Math.max(0, Math.min(MAX_AQI, Math.round(interpolated)));
 }
 
 /** Fetches JSON with a bounded timeout and retry for transient provider failures. */

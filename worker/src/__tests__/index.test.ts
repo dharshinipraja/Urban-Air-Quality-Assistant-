@@ -95,4 +95,30 @@ describe('Worker HTTP boundary', () => {
       error: 'Please wait before making another location request.',
     });
   });
+
+  it('throttles chat before using the configured model key', async () => {
+    const entries = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (key: Request) => entries.get(key.url)?.clone(),
+        put: async (key: Request, value: Response) => entries.set(key.url, value.clone()),
+      },
+    });
+    const first = request('/api/chat', {
+      method: 'POST',
+      headers: { Origin: 'https://urban.example', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'What about masks?' }),
+    });
+    const repeated = new Request(first.url, {
+      method: 'POST',
+      headers: first.headers,
+      body: JSON.stringify({ message: 'What about masks?' }),
+    });
+
+    expect((await handler({ request: first }, { GEMINI_API_KEY: 'test-secret' })).status).toBe(200);
+    const limited = await handler({ request: repeated }, { GEMINI_API_KEY: 'test-secret' });
+
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ error: 'Please wait before asking another question.' });
+  });
 });

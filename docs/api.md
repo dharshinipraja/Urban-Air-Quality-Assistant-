@@ -6,18 +6,18 @@ All Worker API routes are same-origin JSON endpoints under `/api`. Input is sche
 
 ### `GET /api/advice`
 
-Required query parameters: `lat` (`-90..90`), `lon` (`-180..180`). Optional: `location` (up to 80 characters) and the household profile fields. The Worker returns deterministic advice, the current Open-Meteo modelled pollutant values, the model timestamp, and the upcoming hourly forecast. PM2.5 is converted to the US EPA AQI scale. These are model values, not nearby station readings.
+Required query parameters: `lat` (`-90..90`), `lon` (`-180..180`). Optional: `location` (up to 80 characters) and the household profile fields. The Worker returns deterministic advice, the current Open-Meteo modelled pollutant values, the model timestamp, and the upcoming hourly forecast. Current modelled PM2.5 is truncated to one decimal and mapped to the 2024 US EPA 24-hour AQI breakpoints as an estimate. This is not an official measured AQI: it uses a modelled current concentration, not the official 24-hour monitor/AQI reporting procedure. These are model values, not nearby station readings.
 
 ## India location APIs
 
-| Method and route | Parameters/body | Purpose |
-|---|---|---|
-| `GET /api/locations/countries` | None | Returns India, the supported country. |
-| `GET /api/locations/states` | None | Returns current states and Union Territories with LGD codes and source date when available. |
-| `GET /api/locations/districts?state_id={lgdCode}` | LGD state code | Returns districts belonging to that state. |
-| `GET /api/locations/cities?q={query}&state_id={code}&district_id={code}` | 2–80 character query and selected parent codes | Returns GeoNames populated-place suggestions filtered to the selected state and district. Search is explicit; public Nominatim is not used for autocomplete. |
-| `POST /api/location/reverse-geocode` | `{ "lat": 12.9, "lon": 77.6 }` | Reverse-geocodes coordinates after the user chooses device-location access. |
-| `POST /api/location/validate` | `{ "lat": 12.9, "lon": 77.6, "state": "Karnataka", "district": "Bengaluru Urban" }` | Reverse-geocodes and checks state/district membership against a point-in-polygon boundary service. |
+| Method and route                                                         | Parameters/body                                                                     | Purpose                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/locations/countries`                                           | None                                                                                | Returns India, the supported country.                                                                                                                        |
+| `GET /api/locations/states`                                              | None                                                                                | Returns current states and Union Territories with LGD codes and source date when available.                                                                  |
+| `GET /api/locations/districts?state_id={lgdCode}`                        | LGD state code                                                                      | Returns districts belonging to that state.                                                                                                                   |
+| `GET /api/locations/cities?q={query}&state_id={code}&district_id={code}` | 2–80 character query and selected parent codes                                      | Returns GeoNames populated-place suggestions filtered to the selected state and district. Search is explicit; public Nominatim is not used for autocomplete. |
+| `POST /api/location/reverse-geocode`                                     | `{ "lat": 12.9, "lon": 77.6 }`                                                      | Reverse-geocodes coordinates after the user chooses device-location access.                                                                                  |
+| `POST /api/location/validate`                                            | `{ "lat": 12.9, "lon": 77.6, "state": "Karnataka", "district": "Bengaluru Urban" }` | Reverse-geocodes and checks state/district membership against a point-in-polygon boundary service.                                                           |
 
 Coordinates must be finite and within latitude `[-90, 90]` and longitude `[-180, 180]`. Invalid requests return `400`, failed providers return `503`, and rate-limited calls return `429`. Location APIs are same-origin only. Provider responses are cached for one day (directory and geocoding search) or 30 days (reverse address and boundary result). Nominatim requests are serialized and limited to one per second per Worker isolate; that limit is best-effort across multiple isolates.
 

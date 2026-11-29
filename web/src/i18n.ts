@@ -66,7 +66,8 @@ export const COPY = {
     highest: 'Highest forecast',
     forecastNote: 'Forecasts are modelled, not measured observations.',
     priority: 'priority',
-    impact: 'Impact (approximate):',
+    impact: 'Likely effect:',
+    impactBasis: 'Qualitative only; actual effects vary with local conditions.',
     send: 'Send',
     sending: 'Sending…',
     chatLabel: 'Air quality assistant',
@@ -90,7 +91,8 @@ export const COPY = {
     cleared: 'Saved household data cleared.',
     medicalNote:
       'Extra care: reduce outdoor exposure when air is poor. This is general guidance, not medical advice.',
-    modeled: 'AQI estimated from Open-Meteo PM₂.₅ on the US EPA scale',
+    modeled:
+      'Model-based AQI estimate from PM₂.₅, mapped to 2024 US EPA breakpoints; not an official monitor AQI.',
     observed: 'Model timestamp',
   },
   hi: {
@@ -156,7 +158,8 @@ export const COPY = {
     highest: 'सबसे अधिक पूर्वानुमान',
     forecastNote: 'पूर्वानुमान मॉडल पर आधारित हैं, मापे गए अवलोकन नहीं।',
     priority: 'प्राथमिकता',
-    impact: 'प्रभाव (अनुमानित):',
+    impact: 'संभावित प्रभाव:',
+    impactBasis: 'केवल गुणात्मक जानकारी; वास्तविक प्रभाव स्थानीय परिस्थितियों पर निर्भर करता है।',
     send: 'भेजें',
     sending: 'भेज रहे हैं…',
     chatLabel: 'वायु गुणवत्ता सहायक',
@@ -180,7 +183,8 @@ export const COPY = {
     cleared: 'सहेजा गया पारिवारिक डेटा मिटा दिया गया।',
     medicalNote:
       'अतिरिक्त सावधानी: हवा खराब हो तो बाहर जाना कम करें। यह सामान्य मार्गदर्शन है, चिकित्सा सलाह नहीं।',
-    modeled: 'Open-Meteo PM₂.₅ से US EPA पैमाने पर AQI अनुमान',
+    modeled:
+      'PM₂.₅ का मॉडल-आधारित अनुमान, 2024 US EPA सीमाओं पर मैप किया गया; यह आधिकारिक मॉनिटर AQI नहीं है।',
     observed: 'मॉडल समय',
   },
   ta: {
@@ -247,7 +251,8 @@ export const COPY = {
     highest: 'அதிகமான முன்னறிவிப்பு',
     forecastNote: 'இவை மாதிரி முன்னறிவிப்புகள்; அளவிடப்பட்ட பதிவுகள் அல்ல.',
     priority: 'முன்னுரிமை',
-    impact: 'தாக்கம் (தோராயமானது):',
+    impact: 'சாத்தியமான விளைவு:',
+    impactBasis: 'தரமான விளக்கம் மட்டுமே; உண்மையான விளைவு உள்ளூர் நிலைமைகளைப் பொறுத்தது.',
     send: 'அனுப்பு',
     sending: 'அனுப்புகிறது…',
     chatLabel: 'காற்றுத் தர உதவியாளர்',
@@ -272,7 +277,8 @@ export const COPY = {
     cleared: 'சேமித்த குடும்பத் தரவு அழிக்கப்பட்டது.',
     medicalNote:
       'கூடுதல் கவனம்: காற்றுத் தரம் மோசமாக இருக்கும்போது வெளிப்புறச் செயல்பாட்டைக் குறைக்கவும். இது பொதுவான வழிகாட்டுதல்; மருத்துவ ஆலோசனை அல்ல.',
-    modeled: 'Open-Meteo PM₂.₅ அடிப்படையிலான US EPA அளவுகோல் AQI மதிப்பீடு',
+    modeled:
+      'PM₂.₅ அடிப்படையிலான மாதிரி மதிப்பீடு, 2024 US EPA வரம்புகளுடன் பொருத்தப்பட்டது; இது அதிகாரப்பூர்வ கண்காணிப்பு AQI அல்ல.',
     observed: 'மாதிரி நேரம்',
   },
 } as const;

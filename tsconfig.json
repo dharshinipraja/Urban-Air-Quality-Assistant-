@@ -1,8 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "./shared" },
-    { "path": "./web" },
-    { "path": "./worker" }
-  ]
+  "references": [{ "path": "./shared" }, { "path": "./web" }, { "path": "./worker" }]
 }

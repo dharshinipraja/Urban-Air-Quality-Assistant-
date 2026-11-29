@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildAdvice } from '../../../shared/src/index';
 import {
   clearCachedReading,
+  parseLiveReading,
   readCachedReading,
   saveCachedReading,
   type CachedReading,
@@ -32,6 +33,21 @@ const validReading: CachedReading = {
 afterEach(() => localStorage.clear());
 
 describe('cached air-quality reading storage', () => {
+  it('validates all required fields in a Worker response before use', () => {
+    const { advice, measurement, forecast } = validReading;
+    expect(parseLiveReading({ advice, measurement, forecast })).toEqual({
+      advice,
+      measurement,
+      forecast,
+    });
+    expect(
+      parseLiveReading({ advice: { ...advice, dailyRoutine: null }, measurement, forecast })
+    ).toBeNull();
+    expect(
+      parseLiveReading({ advice, measurement: { ...measurement, aqi: 501 }, forecast })
+    ).toBeNull();
+  });
+
   it('round-trips a valid same-device reading', () => {
     saveCachedReading(validReading);
     expect(readCachedReading()).toEqual(validReading);

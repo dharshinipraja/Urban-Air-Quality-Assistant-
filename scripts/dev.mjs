@@ -18,11 +18,11 @@ function stop(code = 0) {
 }
 
 for (const service of services) {
-  service.on('error', (error) => {
+  service.on('error', error => {
     console.error('Could not start a development service:', error);
     stop(1);
   });
-  service.on('exit', (code) => {
+  service.on('exit', code => {
     if (!stopping) stop(code ?? 1);
   });
 }

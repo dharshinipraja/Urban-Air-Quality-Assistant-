@@ -89,6 +89,14 @@ describe('air-quality dashboard integration', () => {
     expect(screen.getByText(COPY.en.disclaimer)).toBeTruthy();
   });
 
+  it('rejects a malformed successful API response and shows the offline estimate', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ advice: { aqi: 501 } })));
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(COPY.en.noCachedData));
+    expect(screen.getByText(COPY.en.disclaimer)).toBeTruthy();
+  });
+
   it('clears saved preferences and confirms the action in the live status region', async () => {
     localStorage.setItem('urban-air-profile', JSON.stringify({ hasChildren: true }));
     const fetch = vi

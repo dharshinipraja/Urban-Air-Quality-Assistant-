@@ -61,7 +61,7 @@ export default function ChatPanel({ language }: { language: Language }): JSX.Ele
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: question }),
+        body: JSON.stringify({ message: question, language }),
         signal: AbortSignal.timeout(CHAT_REQUEST_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error('The chat service is unavailable.');

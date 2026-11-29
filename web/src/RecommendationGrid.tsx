@@ -109,9 +109,9 @@ export function RecommendationGrid({
                 <h3>{translatedTitle}</h3>
                 <p>{translation?.[1] ?? item.why}</p>
                 <p className="impact">
-                  <strong>{labels.impact}</strong> {item.impact.exposureReductionPctRange}
-                  {item.impact.co2SavedGrams ? ` · ~${item.impact.co2SavedGrams}g CO₂` : ''}
+                  <strong>{labels.impact}</strong> {item.impact.exposureImpact}
                 </p>
+                <p className="impact-basis">{labels.impactBasis}</p>
               </div>
             </article>
           );

@@ -14,7 +14,6 @@ describe('buildAdvice AQI categories', () => {
     [201, 'Very unhealthy', 'Very high'],
     [300, 'Very unhealthy', 'Very high'],
     [301, 'Hazardous', 'Emergency-level'],
-    [501, 'Hazardous', 'Emergency-level'],
   ])('classifies AQI %i', (aqi, category, risk) => {
     expect(buildAdvice('Delhi', aqi, 10)).toMatchObject({ aqi, category, risk });
   });
@@ -22,6 +21,16 @@ describe('buildAdvice AQI categories', () => {
   test('rounds non-integer readings and clamps negative values', () => {
     expect(buildAdvice('Delhi', -2.4, -1).aqi).toBe(0);
     expect(buildAdvice('Delhi', 50.6, 10.7)).toMatchObject({ aqi: 51, pm25: 11 });
+  });
+
+  test('normalizes non-finite readings and caps displayed AQI at 500', () => {
+    expect(buildAdvice('Delhi', Number.NaN, Number.POSITIVE_INFINITY)).toMatchObject({
+      aqi: 0,
+      pm25: 0,
+      category: 'Good',
+    });
+    expect(buildAdvice('Delhi', Number.POSITIVE_INFINITY, 10).aqi).toBe(0);
+    expect(buildAdvice('Delhi', 900, 10).aqi).toBe(500);
   });
 });
 
@@ -160,7 +169,7 @@ describe('profile-tailored recommendations', () => {
     }
   });
 
-  test('attaches complete, approximate impact metadata to every recommendation', () => {
+  test('attaches qualitative impact notes without unsupported numerical claims', () => {
     const advice = buildAdvice('Home', 180, 60, { commuteMode: 'car', hasPurifier: true });
     for (const recommendation of [
       ...advice.dailyRoutine,
@@ -170,10 +179,11 @@ describe('profile-tailored recommendations', () => {
       expect(recommendation.id).not.toBe('');
       expect(recommendation.title).not.toBe('');
       expect(recommendation.why).not.toBe('');
-      expect(recommendation.impact.exposureReductionPctRange).not.toBe('');
-      expect(recommendation.impact.basis.toLowerCase()).toContain('approximate');
+      expect(recommendation.impact.exposureImpact).not.toBe('');
+      expect(recommendation.impact.exposureImpact).not.toMatch(/\d|%/);
+      expect(recommendation.impact.basis).toContain('Qualitative only');
     }
-    expect(advice.sustainableAlternatives[0].impact.co2SavedGrams).toBeGreaterThan(0);
+    expect(advice.sustainableAlternatives[0].impact.exposureImpact).toContain('amount varies');
   });
 });
 

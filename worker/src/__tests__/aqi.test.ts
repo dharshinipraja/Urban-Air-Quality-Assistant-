@@ -25,20 +25,25 @@ afterEach(() => {
 describe('PM2.5 to AQI conversion', () => {
   it.each([
     [0, 0],
-    [12, 50],
-    [12.1, 51],
+    [9, 50],
+    [9.1, 51],
     [35.4, 100],
     [35.5, 101],
     [55.4, 150],
     [55.5, 151],
-    [150.4, 200],
-    [150.5, 201],
-    [250.4, 300],
-    [250.5, 301],
-    [500.4, 500],
+    [125.4, 200],
+    [125.5, 201],
+    [225.4, 300],
+    [225.5, 301],
+    [325.4, 500],
     [800, 500],
   ])('maps PM2.5 %f to AQI %i', (pm25, aqi) => {
     expect(pm25ToAqi(pm25)).toBe(aqi);
+  });
+
+  it('truncates PM2.5 to one decimal before calculating the index', () => {
+    expect(pm25ToAqi(9.09)).toBe(pm25ToAqi(9));
+    expect(pm25ToAqi(9.1)).toBe(51);
   });
 
   it('clamps negative concentration and rejects non-finite input', () => {
@@ -64,7 +69,7 @@ describe('Open-Meteo air-quality provider', () => {
     expect(result?.current).toMatchObject({
       pm25: 18,
       pm10: 30,
-      aqi: 63,
+      aqi: 68,
       source: 'Open-Meteo / CAMS model',
     });
     expect(result?.forecast).toHaveLength(24);

@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "lint": "eslint .",
+    "format:check": "prettier --check \"shared/src/**/*.ts\" \"worker/src/**/*.ts\" \"web/src/**/*.{ts,tsx,css}\" \"web/public/*.js\" \"scripts/*.mjs\" \"*.js\" \"*.ts\" \"*.json\" \"web/*.ts\" README.md \"docs/**/*.md\" \".github/workflows/*.yml\"",
     "typecheck": "npm run --workspaces typecheck",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

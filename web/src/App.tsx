@@ -7,6 +7,7 @@ import { ProfileForm } from './ProfileForm';
 import { RecommendationGroups } from './RecommendationGrid';
 import {
   clearCachedReading,
+  parseLiveReading,
   readCachedReading,
   saveCachedReading,
   type CachedReading,
@@ -113,11 +114,8 @@ export default function App(): JSX.Element {
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(LIVE_REQUEST_TIMEOUT_MS)]),
       });
       if (!response.ok) throw new Error('Air quality service unavailable');
-      const result = (await response.json()) as {
-        advice: Advice;
-        measurement: AirMeasurement;
-        forecast: ForecastPoint[];
-      };
+      const result = parseLiveReading(await response.json());
+      if (!result) throw new Error('Air quality service returned invalid data');
       const source = `${result.measurement.observedAt} · ${result.measurement.source}`;
       setAdvice(result.advice);
       setMeasurement(result.measurement);
