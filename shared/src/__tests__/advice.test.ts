@@ -26,13 +26,16 @@ describe('buildAdvice AQI categories', () => {
 });
 
 describe('profile-tailored recommendations', () => {
-  test.each([
-    ['hasChildren', 'hasElderly', 'hasRespiratoryCondition', 'pregnancy'],
-  ])('adds a medical caution when any sensitive household flag is set', (...flags) => {
-    for (const flag of flags as Array<keyof Profile>) {
-      expect(buildAdvice('Home', 151, 55, { [flag]: true }).medicalNote).toContain('not medical advice');
+  test.each([['hasChildren', 'hasElderly', 'hasRespiratoryCondition', 'pregnancy']])(
+    'adds a medical caution when any sensitive household flag is set',
+    (...flags) => {
+      for (const flag of flags as Array<keyof Profile>) {
+        expect(buildAdvice('Home', 151, 55, { [flag]: true }).medicalNote).toContain(
+          'not medical advice'
+        );
+      }
     }
-  });
+  );
 
   test('adds high risk guidance when a sensitive profile meets elevated AQI', () => {
     const advice = buildAdvice('Home', 151, 55, { hasChildren: true });
@@ -51,7 +54,9 @@ describe('profile-tailored recommendations', () => {
     [{ commuteMode: 'walk' }, 'route'],
     [{ commuteMode: 'bike' }, 'route'],
   ] as const)('adds commute advice for %o', (profile, id) => {
-    expect(buildAdvice('Home', 80, 20, profile).dailyRoutine.map(({ id: itemId }) => itemId)).toContain(id);
+    expect(
+      buildAdvice('Home', 80, 20, profile).dailyRoutine.map(({ id: itemId }) => itemId)
+    ).toContain(id);
   });
 
   test('does not add commute advice for transit or an empty profile', () => {
@@ -68,13 +73,100 @@ describe('profile-tailored recommendations', () => {
   });
 
   test('recommends a biomass transition only for biomass cooking', () => {
-    expect(buildAdvice('Home', 80, 20, { cookingFuel: 'biomass' }).sustainableAlternatives[1].priority).toBe('high');
-    expect(buildAdvice('Home', 80, 20, { cookingFuel: 'gas' }).sustainableAlternatives[1].priority).toBe('medium');
+    expect(
+      buildAdvice('Home', 80, 20, { cookingFuel: 'biomass' }).sustainableAlternatives[1].priority
+    ).toBe('high');
+    expect(
+      buildAdvice('Home', 80, 20, { cookingFuel: 'gas' }).sustainableAlternatives[1].priority
+    ).toBe('medium');
+  });
+
+  test('tailors indoor sealing advice to houses and apartments', () => {
+    const house = buildAdvice('Home', 160, 60, { homeType: 'house' }).indoorAir[1];
+    const apartment = buildAdvice('Home', 160, 60, { homeType: 'apartment' }).indoorAir[1];
+
+    expect(house.why).toContain('exterior doors');
+    expect(apartment.why).toContain('apartment windows');
+  });
+
+  test('uses the lowest cleaner forecast hour and safely falls back for an empty forecast', () => {
+    const advice = buildAdvice(
+      'Home',
+      180,
+      60,
+      {},
+      {
+        forecast: [
+          { time: '18:00', aqi: 100, pm25: 35 },
+          { time: '14:00', aqi: 70, pm25: 25 },
+          { time: '12:00', aqi: 70, pm25: 25 },
+          { time: 'invalid', aqi: Number.NaN, pm25: 0 },
+        ],
+      }
+    );
+    const noForecast = buildAdvice('Home', 180, 60, {}, { forecast: [] });
+
+    expect(advice.dailyRoutine[0].why).toContain('14:00');
+    expect(noForecast.dailyRoutine[0].why).toContain('Avoid strenuous');
+  });
+
+  test('keeps every recommendation valid across all 1,920 supported profile combinations', () => {
+    const commuteModes: Array<Profile['commuteMode']> = [
+      undefined,
+      'car',
+      'public',
+      'bike',
+      'walk',
+    ];
+    const homeTypes: Array<Profile['homeType']> = [undefined, 'apartment', 'house'];
+    const cookingFuels: Array<Profile['cookingFuel']> = [undefined, 'gas', 'electric', 'biomass'];
+    const flags = [
+      'hasPurifier',
+      'hasChildren',
+      'hasElderly',
+      'hasRespiratoryCondition',
+      'pregnancy',
+    ] as const;
+
+    for (const commuteMode of commuteModes) {
+      for (const homeType of homeTypes) {
+        for (const cookingFuel of cookingFuels) {
+          for (let flagMask = 0; flagMask < 2 ** flags.length; flagMask += 1) {
+            const profile: Profile = { commuteMode, homeType, cookingFuel };
+            flags.forEach((flag, index) => {
+              profile[flag] = Boolean(flagMask & (1 << index));
+            });
+            const advice = buildAdvice('Home', 180, 60, profile);
+            const allRecommendations = [
+              ...advice.dailyRoutine,
+              ...advice.indoorAir,
+              ...advice.sustainableAlternatives,
+            ];
+            const sensitive = flags.slice(1).some(flag => profile[flag]);
+
+            expect(Boolean(advice.medicalNote)).toBe(sensitive);
+            expect(advice.indoorAir[0].id).toBe(profile.hasPurifier ? 'purifier' : 'filter-room');
+            expect(advice.sustainableAlternatives[1].priority).toBe(
+              profile.cookingFuel === 'biomass' ? 'high' : 'medium'
+            );
+            expect(
+              allRecommendations.every(
+                item => item.id && item.title && item.why && item.impact.basis
+              )
+            ).toBe(true);
+          }
+        }
+      }
+    }
   });
 
   test('attaches complete, approximate impact metadata to every recommendation', () => {
     const advice = buildAdvice('Home', 180, 60, { commuteMode: 'car', hasPurifier: true });
-    for (const recommendation of [...advice.dailyRoutine, ...advice.indoorAir, ...advice.sustainableAlternatives]) {
+    for (const recommendation of [
+      ...advice.dailyRoutine,
+      ...advice.indoorAir,
+      ...advice.sustainableAlternatives,
+    ]) {
       expect(recommendation.id).not.toBe('');
       expect(recommendation.title).not.toBe('');
       expect(recommendation.why).not.toBe('');

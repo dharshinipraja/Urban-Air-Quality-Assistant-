@@ -62,7 +62,7 @@ The interface uses semantic headings, labelled controls, keyboard-visible focus,
 
 ## Testing
 
-Vitest covers AQI category boundaries, household-specific decision rules, impact metadata, accessible profile controls, and Worker advice, chat, and location routes. Provider calls in tests are mocked. The automated suite contains 40 tests across five test files, including axe checks, cross-origin rejection, and out-of-scope chat handling. Generate a coverage report with `npm run --workspace web test:coverage`; a repository-wide coverage threshold and full browser-driven accessibility audit are not currently configured.
+Vitest covers the shared decision engine, browser storage and UI flows, Worker API routes, AQI providers, and location lookups. Provider calls in tests are mocked. Run `npm run test:coverage` to execute the suite and enforce minimum coverage of 85% statements, 75% branches, 90% functions, and 85% lines across instrumented files. React Testing Library and axe checks cover key accessible UI states; this is not a substitute for manual assistive-technology and full browser testing.
 
 ## Setup and deployment
 
@@ -79,7 +79,7 @@ Run linting, type checks, tests, and production builds:
 
 ```bash
 npm run typecheck
-npm test
+npm run test:coverage
 npm run build
 ```
 
