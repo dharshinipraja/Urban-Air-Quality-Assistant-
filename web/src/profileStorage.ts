@@ -14,30 +14,35 @@ const COOKING_FUELS = ['gas', 'electric', 'biomass'] as const;
 
 /** Narrows unknown browser data to the supported household profile fields. */
 export function parseProfile(value: unknown): Profile | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  if (!isRecord(value)) return null;
   const record = value as Record<string, unknown>;
   const allowed = new Set<string>(['commuteMode', 'homeType', 'cookingFuel', ...BOOLEAN_FIELDS]);
   if (Object.keys(record).some(key => !allowed.has(key))) return null;
-  if (
-    record.commuteMode !== undefined &&
-    !COMMUTE_MODES.includes(record.commuteMode as (typeof COMMUTE_MODES)[number])
-  )
-    return null;
-  if (
-    record.homeType !== undefined &&
-    !HOME_TYPES.includes(record.homeType as (typeof HOME_TYPES)[number])
-  )
-    return null;
-  if (
-    record.cookingFuel !== undefined &&
-    !COOKING_FUELS.includes(record.cookingFuel as (typeof COOKING_FUELS)[number])
-  )
-    return null;
-  if (
-    BOOLEAN_FIELDS.some(field => record[field] !== undefined && typeof record[field] !== 'boolean')
-  )
-    return null;
+  if (!hasValidProfileChoices(record) || !hasValidProfileFlags(record)) return null;
   return record as Profile;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasValidProfileChoices(record: Record<string, unknown>): boolean {
+  return (
+    isOptionalMember(record.commuteMode, COMMUTE_MODES) &&
+    isOptionalMember(record.homeType, HOME_TYPES) &&
+    isOptionalMember(record.cookingFuel, COOKING_FUELS)
+  );
+}
+
+function isOptionalMember<const T extends readonly string[]>(
+  value: unknown,
+  allowedValues: T
+): boolean {
+  return value === undefined || allowedValues.includes(value as T[number]);
+}
+
+function hasValidProfileFlags(record: Record<string, unknown>): boolean {
+  return BOOLEAN_FIELDS.every(field => record[field] === undefined || typeof record[field] === 'boolean');
 }
 
 /** Safely reads browser-only household preferences, discarding malformed data. */

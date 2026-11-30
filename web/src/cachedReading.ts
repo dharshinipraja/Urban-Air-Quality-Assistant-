@@ -75,20 +75,37 @@ function isRecommendation(value: unknown): value is Recommendation {
 function isAdvice(value: unknown): value is Advice {
   if (!isRecord(value)) return false;
   return (
+    hasValidAdviceMeasurements(value) &&
+    hasValidAdviceText(value) &&
+    hasValidRecommendations(value) &&
+    (value.medicalNote === undefined || typeof value.medicalNote === 'string')
+  );
+}
+
+function hasValidAdviceMeasurements(value: Record<string, unknown>): boolean {
+  return (
     typeof value.location === 'string' &&
     isFiniteNumber(value.aqi) &&
     value.aqi >= 0 &&
     value.aqi <= 500 &&
     isFiniteNumber(value.pm25) &&
-    value.pm25 >= 0 &&
+    value.pm25 >= 0
+  );
+}
+
+function hasValidAdviceText(value: Record<string, unknown>): boolean {
+  return (
     typeof value.category === 'string' &&
     typeof value.risk === 'string' &&
-    typeof value.summary === 'string' &&
-    ['dailyRoutine', 'indoorAir', 'sustainableAlternatives'].every(
-      field => Array.isArray(value[field]) && value[field].every(isRecommendation)
-    ) &&
-    (value.medicalNote === undefined || typeof value.medicalNote === 'string')
+    typeof value.summary === 'string'
   );
+}
+
+function hasValidRecommendations(value: Record<string, unknown>): boolean {
+  return ['dailyRoutine', 'indoorAir', 'sustainableAlternatives'].every(field => {
+    const recommendations = value[field];
+    return Array.isArray(recommendations) && recommendations.every(isRecommendation);
+  });
 }
 
 /** Validates untrusted API JSON before the dashboard renders or caches it. */
@@ -106,21 +123,49 @@ export function parseLiveReading(value: unknown): LiveReadingResponse | null {
 export function readCachedReading(): CachedReading | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
-    if (!isRecord(value) || !isAdvice(value.advice)) return null;
-    if (!Array.isArray(value.forecast) || !value.forecast.every(isForecastPoint)) return null;
-    if (value.measurement !== undefined && !isMeasurement(value.measurement)) return null;
-    if (
-      typeof value.observedAt !== 'string' ||
-      typeof value.source !== 'string' ||
-      !isFiniteNumber(value.savedAt)
-    )
-      return null;
-    if (!isFiniteNumber(value.lat) || value.lat < -90 || value.lat > 90) return null;
-    if (!isFiniteNumber(value.lon) || value.lon < -180 || value.lon > 180) return null;
-    return value as unknown as CachedReading;
+    return isCachedReading(value) ? value : null;
   } catch {
     return null;
   }
+}
+
+function isCachedReading(value: unknown): value is CachedReading {
+  return (
+    isRecord(value) &&
+    isAdvice(value.advice) &&
+    isForecast(value.forecast) &&
+    isOptionalMeasurement(value.measurement) &&
+    hasValidCacheMetadata(value) &&
+    hasValidCachedCoordinates(value)
+  );
+}
+
+function isForecast(value: unknown): value is ForecastPoint[] {
+  return Array.isArray(value) && value.every(isForecastPoint);
+}
+
+function isOptionalMeasurement(value: unknown): boolean {
+  return value === undefined || isMeasurement(value);
+}
+
+function hasValidCacheMetadata(value: Record<string, unknown>): boolean {
+  return (
+    typeof value.observedAt === 'string' &&
+    typeof value.source === 'string' &&
+    isFiniteNumber(value.savedAt)
+  );
+}
+
+function hasValidCachedCoordinates(value: Record<string, unknown>): boolean {
+  return isValidLatitude(value.lat) && isValidLongitude(value.lon);
+}
+
+function isValidLatitude(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= -90 && value <= 90;
+}
+
+function isValidLongitude(value: unknown): value is number {
+  return isFiniteNumber(value) && value >= -180 && value <= 180;
 }
 
 /** Stores the validated live response locally without making storage a requirement. */

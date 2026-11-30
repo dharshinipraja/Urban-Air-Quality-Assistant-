@@ -4,6 +4,52 @@ import type { Copy } from './i18n';
 import type { Language } from './i18n';
 import type { AirMeasurement } from './locationTypes';
 
+const AQI_TONES = ['good', 'moderate', 'sensitive', 'unhealthy', 'very', 'hazardous'] as const;
+const CATEGORY_TRANSLATIONS: Partial<Record<Language, readonly string[]>> = {
+  hi: ['अच्छी', 'मध्यम', 'संवेदनशील समूहों के लिए अस्वस्थ', 'अस्वस्थ', 'बहुत अस्वस्थ', 'खतरनाक'],
+  ta: ['நல்லது', 'மிதமானது', 'உணர்திறன் குழுக்களுக்கு ஆரோக்கியமற்றது', 'ஆரோக்கியமற்றது', 'மிகவும் ஆரோக்கியமற்றது', 'ஆபத்தானது'],
+};
+
+function aqiBand(aqi: number): number {
+  if (aqi <= 50) return 0;
+  if (aqi <= 100) return 1;
+  if (aqi <= 150) return 2;
+  if (aqi <= 200) return 3;
+  if (aqi <= 300) return 4;
+  return 5;
+}
+
+function localizedCategory(language: Language, band: number, fallback: string): string {
+  return CATEGORY_TRANSLATIONS[language]?.[band] ?? fallback;
+}
+
+function summaryFor(
+  language: Language,
+  location: string,
+  category: string,
+  fallback: string
+): string {
+  if (language === 'en') return fallback;
+  if (language === 'hi')
+    return `${location} में वायु गुणवत्ता ${category} है। नीचे दिए गए कदमों से प्रदूषण के संपर्क को कम करें।`;
+  return `${location} பகுதியில் காற்றுத் தரம் ${category}. கீழே உள்ள வழிமுறைகள் மாசு வெளிப்பாட்டைக் குறைக்க உதவும்.`;
+}
+
+function pollutantValues(
+  measurement: AirMeasurement | undefined,
+  labels: Copy
+): ReadonlyArray<readonly [string, number | null]> {
+  if (!measurement) return [];
+  return [
+    [labels.pm25, measurement.pm25],
+    [labels.pm10, measurement.pm10],
+    [labels.no2, measurement.no2],
+    [labels.so2, measurement.so2],
+    [labels.o3, measurement.o3],
+    [labels.co, measurement.co],
+  ];
+}
+
 /** Displays the AQI score, pollutant values, and refresh control. */
 export function AqiCard({
   advice,
@@ -20,72 +66,12 @@ export function AqiCard({
   labels: Copy;
   language: Language;
 }): JSX.Element {
-  const tone =
-    advice.aqi <= 50
-      ? 'good'
-      : advice.aqi <= 100
-        ? 'moderate'
-        : advice.aqi <= 150
-          ? 'sensitive'
-          : advice.aqi <= 200
-            ? 'unhealthy'
-            : advice.aqi <= 300
-              ? 'very'
-              : 'hazardous';
-  const category =
-    language === 'hi'
-      ? ['अच्छी', 'मध्यम', 'संवेदनशील समूहों के लिए अस्वस्थ', 'अस्वस्थ', 'बहुत अस्वस्थ', 'खतरनाक'][
-          tone === 'good'
-            ? 0
-            : tone === 'moderate'
-              ? 1
-              : tone === 'sensitive'
-                ? 2
-                : tone === 'unhealthy'
-                  ? 3
-                  : tone === 'very'
-                    ? 4
-                    : 5
-        ]
-      : language === 'ta'
-        ? [
-            'நல்லது',
-            'மிதமானது',
-            'உணர்திறன் குழுக்களுக்கு ஆரோக்கியமற்றது',
-            'ஆரோக்கியமற்றது',
-            'மிகவும் ஆரோக்கியமற்றது',
-            'ஆபத்தானது',
-          ][
-            tone === 'good'
-              ? 0
-              : tone === 'moderate'
-                ? 1
-                : tone === 'sensitive'
-                  ? 2
-                  : tone === 'unhealthy'
-                    ? 3
-                    : tone === 'very'
-                      ? 4
-                      : 5
-          ]
-        : advice.category;
+  const band = aqiBand(advice.aqi);
+  const tone = AQI_TONES[band];
+  const category = localizedCategory(language, band, advice.category);
   const location = advice.location === 'Your location' ? labels.yourLocation : advice.location;
-  const summary =
-    language === 'en'
-      ? advice.summary
-      : language === 'hi'
-        ? `${location} में वायु गुणवत्ता ${category} है। नीचे दिए गए कदमों से प्रदूषण के संपर्क को कम करें।`
-        : `${location} பகுதியில் காற்றுத் தரம் ${category}. கீழே உள்ள வழிமுறைகள் மாசு வெளிப்பாட்டைக் குறைக்க உதவும்.`;
-  const pollutants: ReadonlyArray<readonly [string, number | null]> = measurement
-    ? [
-        [labels.pm25, measurement.pm25],
-        [labels.pm10, measurement.pm10],
-        [labels.no2, measurement.no2],
-        [labels.so2, measurement.so2],
-        [labels.o3, measurement.o3],
-        [labels.co, measurement.co],
-      ]
-    : [];
+  const summary = summaryFor(language, location, category, advice.summary);
+  const pollutants = pollutantValues(measurement, labels);
   return (
     <section className="card aqi-card" aria-labelledby="aqi-title" aria-busy={loading}>
       <div className="aqi-top">

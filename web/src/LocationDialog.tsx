@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CitySuggestion, AdministrativeOption } from './locationTypes';
 import type { LocationDialogProps, ReverseResult } from './locationDialogTypes';
 import { TEXT } from './locationDialogText';
 import { accuracyBand, locationLabel, requestCoordinates } from './locationDialogUtils';
+import { ManualLocationForm } from './ManualLocationForm';
 
 /** Accessible consent, GPS preview, and India-wide cascaded manual location dialog. */
 export function LocationDialog({
@@ -45,15 +46,6 @@ export function LocationDialog({
       setError(text.noStates);
     }
   }, [text.noStates]);
-  const filteredStates = useMemo(
-    () => states.filter(item => item.name.toLowerCase().includes(stateSearch.toLowerCase())),
-    [states, stateSearch]
-  );
-  const filteredDistricts = useMemo(
-    () => districts.filter(item => item.name.toLowerCase().includes(districtSearch.toLowerCase())),
-    [districts, districtSearch]
-  );
-
   useEffect(() => {
     void loadStates();
   }, [loadStates]);
@@ -399,100 +391,32 @@ export function LocationDialog({
           </div>
         )}
         {mode === 'manual' && (
-          <div className="location-manual">
-            <label>
-              {text.country}
-              <input value={text.india} readOnly />
-            </label>
-            <label>
-              {text.state}
-              <input
-                value={stateSearch}
-                onChange={event => setStateSearch(event.target.value)}
-                placeholder={text.stateSearch}
-              />
-              <select
-                value={state ? String(state.code) : ''}
-                onChange={event => void chooseState(event.target.value)}
-              >
-                <option value="">{text.choose}</option>
-                {filteredStates.map(item => (
-                  <option key={item.id} value={item.code}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {text.district}
-              <input
-                value={districtSearch}
-                onChange={event => setDistrictSearch(event.target.value)}
-                placeholder={text.districtSearch}
-                disabled={!state}
-              />
-              <select
-                value={district ? String(district.code) : ''}
-                onChange={event => {
-                  const selected =
-                    districts.find(item => String(item.code) === event.target.value) ?? null;
-                  setDistrict(selected);
-                  setCity(null);
-                  setCities([]);
-                }}
-                disabled={!state}
-              >
-                <option value="">{text.choose}</option>
-                {filteredDistricts.map(item => (
-                  <option key={item.id} value={item.code}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <form onSubmit={event => void searchCities(event)}>
-              <label>
-                {text.city}
-                <input
-                  value={query}
-                  onChange={event => setQuery(event.target.value)}
-                  placeholder={text.citySearch}
-                  disabled={!district}
-                  minLength={2}
-                  maxLength={80}
-                />
-              </label>
-              <button className="button" type="submit" disabled={!district || busy}>
-                {busy ? text.searching : text.search}
-              </button>
-            </form>
-            <label>
-              {text.choose}
-              <select
-                value={city?.id ?? ''}
-                onChange={event =>
-                  setCity(cities.find(item => item.id === event.target.value) ?? null)
-                }
-                disabled={!cities.length}
-              >
-                <option value="">{text.choose}</option>
-                {cities.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}, {item.district}, {item.state}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {error && <p role="alert">{error}</p>}
-            <button
-              className="button"
-              type="button"
-              onClick={() => void confirmManual()}
-              disabled={busy}
-            >
-              {busy ? text.loading : text.confirm}
-            </button>
-          </div>
+          <ManualLocationForm
+            language={language}
+            state={state}
+            district={district}
+            city={city}
+            states={states}
+            districts={districts}
+            cities={cities}
+            stateSearch={stateSearch}
+            districtSearch={districtSearch}
+            query={query}
+            busy={busy}
+            error={error}
+            onStateSearchChange={setStateSearch}
+            onDistrictSearchChange={setDistrictSearch}
+            onQueryChange={setQuery}
+            onStateChange={code => void chooseState(code)}
+            onDistrictChange={code => {
+              setDistrict(districts.find(item => String(item.code) === code) ?? null);
+              setCity(null);
+              setCities([]);
+            }}
+            onCityChange={id => setCity(cities.find(item => item.id === id) ?? null)}
+            onSearch={event => void searchCities(event)}
+            onConfirm={() => void confirmManual()}
+          />
         )}
         <button className="secondary" type="button" onClick={onClose}>
           {text.close}

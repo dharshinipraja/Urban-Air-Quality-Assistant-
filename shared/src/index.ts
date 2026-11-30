@@ -78,31 +78,53 @@ export function buildAdvice(
   const safePm25 = Number.isFinite(pm25) ? Math.max(0, Math.round(pm25)) : 0;
   const safeLocation = location.trim().slice(0, MAX_LOCATION_LENGTH) || LOCATION_FALLBACK;
   const level = categoryFor(safeAqi);
-  const sensitive = Boolean(
-    profile.hasChildren ||
-    profile.hasElderly ||
-    profile.hasRespiratoryCondition ||
-    profile.pregnancy
-  );
+  const sensitive = hasSensitiveHouseholdMember(profile);
   const highPollution = safeAqi > 100;
   const forecastWindow = bestCleanerWindow(context.forecast, safeAqi);
   const routine = buildDailyRoutine(safeAqi, profile, forecastWindow);
   const indoor = buildIndoorRecommendations(safeAqi, profile);
   const sustainable = buildSustainableRecommendations(profile);
+  const summary = createAdviceSummary(level.category, safeLocation, sensitive, highPollution);
   return {
     location: safeLocation,
     aqi: safeAqi,
     pm25: safePm25,
     category: level.category,
     risk: level.risk,
-    summary: `${level.category} air quality in ${safeLocation}. ${sensitive && highPollution ? 'Sensitive household members should reduce outdoor exposure today.' : 'Use the steps below to reduce avoidable exposure.'}`,
+    summary,
     dailyRoutine: routine,
     indoorAir: indoor,
     sustainableAlternatives: sustainable,
-    medicalNote: sensitive
-      ? 'This is general air-quality guidance, not medical advice. If symptoms worsen or you have a heart or lung condition, contact a clinician.'
-      : undefined,
+    medicalNote: medicalNoteFor(sensitive),
   };
+}
+
+function hasSensitiveHouseholdMember(profile: Profile): boolean {
+  return Boolean(
+    profile.hasChildren ||
+    profile.hasElderly ||
+    profile.hasRespiratoryCondition ||
+    profile.pregnancy
+  );
+}
+
+function createAdviceSummary(
+  category: string,
+  location: string,
+  sensitive: boolean,
+  highPollution: boolean
+): string {
+  const guidance =
+    sensitive && highPollution
+      ? 'Sensitive household members should reduce outdoor exposure today.'
+      : 'Use the steps below to reduce avoidable exposure.';
+  return `${category} air quality in ${location}. ${guidance}`;
+}
+
+function medicalNoteFor(sensitive: boolean): string | undefined {
+  return sensitive
+    ? 'This is general air-quality guidance, not medical advice. If symptoms worsen or you have a heart or lung condition, contact a clinician.'
+    : undefined;
 }
 
 function buildDailyRoutine(

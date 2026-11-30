@@ -1,14 +1,14 @@
 :root {
-  --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --text: #15241d;
-  --muted: #52645a;
-  --surface: #ffffff;
-  --surface-alt: #eef4ed;
-  --page: #f6f8f4;
-  --border: #cbd7cd;
-  --brand: #145c43;
-  --brand-strong: #093d2b;
-  --focus: #b36a00;
+  --font: system-ui, -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif;
+  --text: rgb(21 36 29);
+  --muted: rgb(82 100 90);
+  --surface: rgb(255 255 255);
+  --surface-alt: rgb(238 244 237);
+  --page: rgb(246 248 244);
+  --border: rgb(203 215 205);
+  --brand: rgb(20 92 67);
+  --brand-strong: rgb(9 61 43);
+  --focus: rgb(179 106 0);
   --s1: 0.25rem;
   --s2: 0.5rem;
   --s3: 0.75rem;
@@ -19,47 +19,49 @@
   --s10: 2.5rem;
   --radius: 0.75rem;
   --radius-lg: 1.25rem;
-  --shadow: 0 10px 30px rgba(21, 36, 29, 0.09);
+  --shadow: 0 10px 30px rgb(21 36 29 / 9%);
   --body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
   --h1: clamp(1.85rem, 4vw, 3.25rem);
   --h2: clamp(1.35rem, 2vw, 1.75rem);
   --motion: 180ms ease;
-  --aqi-good-bg: #d9f1df;
-  --aqi-good-text: #124f2a;
-  --aqi-moderate-bg: #fff1bd;
-  --aqi-moderate-text: #694d00;
-  --aqi-sensitive-bg: #ffe0c4;
-  --aqi-sensitive-text: #813d00;
-  --aqi-unhealthy-bg: #f9d5d5;
-  --aqi-unhealthy-text: #851b1b;
-  --aqi-very-bg: #ead8f2;
-  --aqi-very-text: #56206e;
-  --aqi-hazardous-bg: #e4ced0;
-  --aqi-hazardous-text: #641c25;
+  --aqi-good-bg: rgb(217 241 223);
+  --aqi-good-text: rgb(18 79 42);
+  --aqi-moderate-bg: rgb(255 241 189);
+  --aqi-moderate-text: rgb(105 77 0);
+  --aqi-sensitive-bg: rgb(255 224 196);
+  --aqi-sensitive-text: rgb(129 61 0);
+  --aqi-unhealthy-bg: rgb(249 213 213);
+  --aqi-unhealthy-text: rgb(133 27 27);
+  --aqi-very-bg: rgb(234 216 242);
+  --aqi-very-text: rgb(86 32 110);
+  --aqi-hazardous-bg: rgb(228 206 208);
+  --aqi-hazardous-text: rgb(100 28 37);
 }
+
 [data-theme='dark'] {
-  --text: #edf5ef;
-  --muted: #b6c7ba;
-  --surface: #1b2b22;
-  --surface-alt: #24382c;
-  --page: #111c16;
-  --border: #486151;
-  --brand: #8bcfa5;
-  --brand-strong: #d7f5df;
-  --focus: #ffd36c;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --text: rgb(237 245 239);
+  --muted: rgb(182 199 186);
+  --surface: rgb(27 43 34);
+  --surface-alt: rgb(36 56 44);
+  --page: rgb(17 28 22);
+  --border: rgb(72 97 81);
+  --brand: rgb(139 207 165);
+  --brand-strong: rgb(215 245 223);
+  --focus: rgb(255 211 108);
+  --shadow: 0 10px 30px rgb(0 0 0 / 28%);
 }
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --text: #edf5ef;
-    --muted: #b6c7ba;
-    --surface: #1b2b22;
-    --surface-alt: #24382c;
-    --page: #111c16;
-    --border: #486151;
-    --brand: #8bcfa5;
-    --brand-strong: #d7f5df;
-    --focus: #ffd36c;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    --text: rgb(237 245 239);
+    --muted: rgb(182 199 186);
+    --surface: rgb(27 43 34);
+    --surface-alt: rgb(36 56 44);
+    --page: rgb(17 28 22);
+    --border: rgb(72 97 81);
+    --brand: rgb(139 207 165);
+    --brand-strong: rgb(215 245 223);
+    --focus: rgb(255 211 108);
+    --shadow: 0 10px 30px rgb(0 0 0 / 28%);
   }
 }

@@ -2,6 +2,7 @@ import type { SavedPlace } from './locationTypes';
 
 const LOCATION_KEY = 'urban-air-confirmed-location-v1';
 const DEVICE_LOCATION_KEY = 'urban-air-device-location-enabled-v1';
+const LOCATION_METHODS: SavedPlace['method'][] = ['manual', 'device', 'default'];
 
 /** Loads the saved preference for using the browser's device location. */
 export function loadDeviceLocationEnabled(): boolean {
@@ -25,52 +26,65 @@ export function saveDeviceLocationEnabled(enabled: boolean): void {
 export function loadLocation(): SavedPlace | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(LOCATION_KEY) ?? 'null');
-    if (typeof value !== 'object' || value === null) return null;
+    if (!isRecord(value)) return null;
     const place = value as Partial<SavedPlace>;
-    if (
-      typeof place.id !== 'string' ||
-      typeof place.name !== 'string' ||
-      typeof place.lat !== 'number' ||
-      !Number.isFinite(place.lat) ||
-      place.lat < -90 ||
-      place.lat > 90 ||
-      typeof place.lon !== 'number' ||
-      !Number.isFinite(place.lon) ||
-      place.lon < -180 ||
-      place.lon > 180 ||
-      typeof place.state !== 'string' ||
-      !['manual', 'device', 'default'].includes(place.method ?? '')
-    )
-      return null;
-    if (
-      [place.address, place.district, place.city, place.locality, place.postcode].some(
-        field => field !== undefined && typeof field !== 'string'
-      )
-    )
-      return null;
-    if (
-      [place.stateId, place.districtId].some(
-        code =>
-          code !== undefined && (typeof code !== 'number' || !Number.isInteger(code) || code < 1)
-      )
-    )
-      return null;
-    if (
-      place.accuracyM !== undefined &&
-      (typeof place.accuracyM !== 'number' ||
-        !Number.isFinite(place.accuracyM) ||
-        place.accuracyM < 0)
-    )
-      return null;
-    if (
-      place.capturedAt !== undefined &&
-      (typeof place.capturedAt !== 'number' || !Number.isFinite(place.capturedAt))
-    )
-      return null;
+    if (!isValidLocation(place)) return null;
     return place as SavedPlace;
   } catch {
     return null;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidLocation(place: Partial<SavedPlace>): boolean {
+  return (
+    typeof place.id === 'string' &&
+    typeof place.name === 'string' &&
+    typeof place.state === 'string' &&
+    LOCATION_METHODS.includes(place.method as SavedPlace['method']) &&
+    isValidCoordinates(place.lat, place.lon) &&
+    hasValidLocationText(place) &&
+    hasValidAdministrativeIds(place) &&
+    hasValidAccuracy(place)
+  );
+}
+
+function isValidCoordinates(latitude: unknown, longitude: unknown): boolean {
+  return isValidLatitude(latitude) && isValidLongitude(longitude);
+}
+
+function isValidLatitude(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= -90 && value <= 90;
+}
+
+function isValidLongitude(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= -180 && value <= 180;
+}
+
+function hasValidLocationText(place: Partial<SavedPlace>): boolean {
+  return [place.address, place.district, place.city, place.locality, place.postcode].every(
+    value => value === undefined || typeof value === 'string'
+  );
+}
+
+function hasValidAdministrativeIds(place: Partial<SavedPlace>): boolean {
+  return [place.stateId, place.districtId].every(
+    value => value === undefined || (typeof value === 'number' && Number.isInteger(value) && value > 0)
+  );
+}
+
+function hasValidAccuracy(place: Partial<SavedPlace>): boolean {
+  return isOptionalFiniteNumber(place.accuracyM, true) && isOptionalFiniteNumber(place.capturedAt);
+}
+
+function isOptionalFiniteNumber(value: unknown, requireNonnegative = false): boolean {
+  return (
+    value === undefined ||
+    (typeof value === 'number' && Number.isFinite(value) && (!requireNonnegative || value >= 0))
+  );
 }
 
 /** Saves a user-confirmed location only in this browser. */
