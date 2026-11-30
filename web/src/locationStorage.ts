@@ -72,7 +72,8 @@ function hasValidLocationText(place: Partial<SavedPlace>): boolean {
 
 function hasValidAdministrativeIds(place: Partial<SavedPlace>): boolean {
   return [place.stateId, place.districtId].every(
-    value => value === undefined || (typeof value === 'number' && Number.isInteger(value) && value > 0)
+    value =>
+      value === undefined || (typeof value === 'number' && Number.isInteger(value) && value > 0)
   );
 }
 

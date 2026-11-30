@@ -7,7 +7,14 @@ import type { AirMeasurement } from './locationTypes';
 const AQI_TONES = ['good', 'moderate', 'sensitive', 'unhealthy', 'very', 'hazardous'] as const;
 const CATEGORY_TRANSLATIONS: Partial<Record<Language, readonly string[]>> = {
   hi: ['अच्छी', 'मध्यम', 'संवेदनशील समूहों के लिए अस्वस्थ', 'अस्वस्थ', 'बहुत अस्वस्थ', 'खतरनाक'],
-  ta: ['நல்லது', 'மிதமானது', 'உணர்திறன் குழுக்களுக்கு ஆரோக்கியமற்றது', 'ஆரோக்கியமற்றது', 'மிகவும் ஆரோக்கியமற்றது', 'ஆபத்தானது'],
+  ta: [
+    'நல்லது',
+    'மிதமானது',
+    'உணர்திறன் குழுக்களுக்கு ஆரோக்கியமற்றது',
+    'ஆரோக்கியமற்றது',
+    'மிகவும் ஆரோக்கியமற்றது',
+    'ஆபத்தானது',
+  ],
 };
 
 function aqiBand(aqi: number): number {

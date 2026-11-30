@@ -377,7 +377,7 @@ select {
   }
 }
 
-@media (min-width: 40rem) {
+@media (width >= 40rem) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -389,7 +389,7 @@ select {
   }
 }
 
-@media (min-width: 56.25rem) {
+@media (width >= 56.25rem) {
   .dashboard {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.58fr);
     align-items: start;
@@ -527,7 +527,7 @@ select {
   background: var(--surface-alt);
 }
 
-@media (max-width: 35rem) {
+@media (width <= 35rem) {
   .location-manual form {
     grid-template-columns: 1fr;
   }
@@ -568,7 +568,7 @@ select {
   margin: 0;
 }
 
-@media (max-width: 34rem) {
+@media (width <= 34rem) {
   .pollutants {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -582,7 +582,7 @@ select {
   white-space: nowrap;
 }
 
-@media (max-width: 40rem) {
+@media (width <= 40rem) {
   .header-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

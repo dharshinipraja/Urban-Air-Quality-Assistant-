@@ -22,3 +22,10 @@ export interface LocationDialogProps {
   deviceLocationEnabled: boolean;
   onDeviceLocationChange: (enabled: boolean) => void;
 }
+
+export interface DeviceCoordinates {
+  lat: number;
+  lon: number;
+  accuracy: number;
+  timestamp: number;
+}

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CitySuggestion, AdministrativeOption } from './locationTypes';
-import type { LocationDialogProps, ReverseResult } from './locationDialogTypes';
+import type { DeviceCoordinates, LocationDialogProps, ReverseResult } from './locationDialogTypes';
 import { TEXT } from './locationDialogText';
-import { accuracyBand, locationLabel, requestCoordinates } from './locationDialogUtils';
+import {
+  accuracyBand,
+  locationErrorMessage,
+  locationLabel,
+  resolveDeviceLocation,
+} from './locationDialogUtils';
 import { ManualLocationForm } from './ManualLocationForm';
+import { ChooseLocationStep, GpsLocationStep, PreviewLocationStep } from './LocationDialogSteps';
 
 /** Accessible consent, GPS preview, and India-wide cascaded manual location dialog. */
 export function LocationDialog({
@@ -25,12 +31,7 @@ export function LocationDialog({
   const [cities, setCities] = useState<CitySuggestion[]>([]);
   const [city, setCity] = useState<CitySuggestion | null>(null);
   const [detected, setDetected] = useState<ReverseResult | null>(null);
-  const [coordinates, setCoordinates] = useState<{
-    lat: number;
-    lon: number;
-    accuracy: number;
-    timestamp: number;
-  } | null>(null);
+  const [coordinates, setCoordinates] = useState<DeviceCoordinates | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLElement>(null);
@@ -145,50 +146,12 @@ export function LocationDialog({
     setDetected(null);
     setCoordinates(null);
     try {
-      const position = await requestCoordinates();
-      const coords = {
-        lat: position.coords.latitude,
-        lon: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        timestamp: position.timestamp,
-      };
-      if (
-        ![coords.lat, coords.lon, coords.accuracy, coords.timestamp].every(Number.isFinite) ||
-        coords.lat < -90 ||
-        coords.lat > 90 ||
-        coords.lon < -180 ||
-        coords.lon > 180 ||
-        coords.accuracy < 0
-      )
-        throw new Error('invalid-coordinates');
-      setCoordinates(coords);
-      const response = await fetch('/api/location/reverse-geocode', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lat: coords.lat, lon: coords.lon }),
-      });
-      const result = (await response.json()) as { location?: ReverseResult };
-      if (response.status === 503) throw new Error(text.validation);
-      if (!response.ok || !result.location) throw new Error(text.notFound);
+      const result = await resolveDeviceLocation();
+      setCoordinates(result.coordinates);
       setDetected(result.location);
       setMode('preview');
     } catch (cause) {
-      if (
-        cause instanceof Error &&
-        (cause.message === text.notFound || cause.message === text.validation)
-      )
-        setError(cause.message);
-      else if (cause instanceof Error && cause.message === 'invalid-coordinates')
-        setError(text.unavailable);
-      else if (typeof cause === 'object' && cause !== null && 'code' in cause) {
-        const code = (cause as GeolocationPositionError).code;
-        setError(code === 1 ? text.denied : code === 3 ? text.timeout : text.unavailable);
-      } else
-        setError(
-          cause instanceof Error && cause.message === 'unsupported'
-            ? text.unavailable
-            : text.notFound
-        );
+      setError(locationErrorMessage(cause, language));
       setMode('gps');
     } finally {
       setBusy(false);
@@ -296,6 +259,81 @@ export function LocationDialog({
     }
   }
 
+  let step: JSX.Element | null = null;
+  switch (mode) {
+    case 'choose':
+      step = (
+        <ChooseLocationStep
+          text={text}
+          deviceLocationEnabled={deviceLocationEnabled}
+          error={error}
+          onDeviceLocationChange={onDeviceLocationChange}
+          onUseDeviceLocation={() => setMode('gps')}
+          onManual={() => setMode('manual')}
+        />
+      );
+      break;
+    case 'gps':
+      step = (
+        <GpsLocationStep
+          text={text}
+          coordinates={coordinates}
+          busy={busy}
+          error={error}
+          onLocate={() => void locate()}
+          onManual={() => setMode('manual')}
+        />
+      );
+      break;
+    case 'preview':
+      step =
+        detected && coordinates ? (
+          <PreviewLocationStep
+            text={text}
+            language={language}
+            location={detected}
+            coordinates={coordinates}
+            accuracy={accuracyBand}
+            busy={busy}
+            error={error}
+            onConfirm={() => void confirmGps()}
+            onRetry={() => void locate()}
+            onManual={() => setMode('manual')}
+          />
+        ) : null;
+      break;
+    case 'manual':
+      step = (
+        <ManualLocationForm
+          language={language}
+          state={state}
+          district={district}
+          city={city}
+          states={states}
+          districts={districts}
+          cities={cities}
+          stateSearch={stateSearch}
+          districtSearch={districtSearch}
+          query={query}
+          busy={busy}
+          error={error}
+          onStateSearchChange={setStateSearch}
+          onDistrictSearchChange={setDistrictSearch}
+          onQueryChange={setQuery}
+          onStateChange={code => void chooseState(code)}
+          onDistrictChange={code => {
+            setDistrict(districts.find(item => String(item.code) === code) ?? null);
+            setCity(null);
+            setCities([]);
+          }}
+          onCityChange={id => setCity(cities.find(item => item.id === id) ?? null)}
+          onSearch={event => void searchCities(event)}
+          onConfirm={() => void confirmManual()}
+        />
+      );
+      break;
+  }
+
   return (
     <div className="location-backdrop" role="presentation">
       <section
@@ -315,109 +353,7 @@ export function LocationDialog({
         </button>
         <h2 id="location-title">{text.title}</h2>
         <p>{text.explain}</p>
-        {mode === 'choose' && (
-          <div className="location-actions">
-            <label className="device-location-toggle">
-              <input
-                type="checkbox"
-                checked={deviceLocationEnabled}
-                onChange={event => onDeviceLocationChange(event.target.checked)}
-              />{' '}
-              {text.automatic}
-            </label>
-            <button
-              className="button"
-              type="button"
-              onClick={() => setMode('gps')}
-              disabled={!deviceLocationEnabled}
-            >
-              {text.automatic}
-            </button>
-            <button className="secondary" type="button" onClick={() => setMode('manual')}>
-              {text.manual}
-            </button>
-            <p>{text.permission}</p>
-            {error && <p role="alert">{error}</p>}
-          </div>
-        )}
-        {mode === 'gps' && (
-          <div>
-            <p>{text.permission}</p>
-            <button className="button" type="button" onClick={() => void locate()} disabled={busy}>
-              {busy ? text.loading : text.allow}
-            </button>
-            {coordinates && (
-              <p>
-                {coordinates.lat.toFixed(5)}, {coordinates.lon.toFixed(5)}
-              </p>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <button className="secondary" type="button" onClick={() => setMode('manual')}>
-              {text.manualAction}
-            </button>
-          </div>
-        )}
-        {mode === 'preview' && detected && coordinates && (
-          <div>
-            <h3>{text.detected}</h3>
-            <p>{detected.address}</p>
-            <p>
-              {text.accuracy}: {Math.round(coordinates.accuracy)} m (
-              {accuracyBand(coordinates.accuracy, language)}). {text.accuracyNote}
-            </p>
-            <p>
-              {coordinates.lat.toFixed(5)}, {coordinates.lon.toFixed(5)}
-            </p>
-            {error && <p role="alert">{error}</p>}
-            <button
-              className="button"
-              type="button"
-              onClick={() => void confirmGps()}
-              disabled={busy}
-            >
-              {busy ? text.loading : text.confirm}
-            </button>
-            <button
-              className="secondary"
-              type="button"
-              onClick={() => void locate()}
-              disabled={busy}
-            >
-              {text.retry}
-            </button>
-            <button className="secondary" type="button" onClick={() => setMode('manual')}>
-              {text.manualAction}
-            </button>
-          </div>
-        )}
-        {mode === 'manual' && (
-          <ManualLocationForm
-            language={language}
-            state={state}
-            district={district}
-            city={city}
-            states={states}
-            districts={districts}
-            cities={cities}
-            stateSearch={stateSearch}
-            districtSearch={districtSearch}
-            query={query}
-            busy={busy}
-            error={error}
-            onStateSearchChange={setStateSearch}
-            onDistrictSearchChange={setDistrictSearch}
-            onQueryChange={setQuery}
-            onStateChange={code => void chooseState(code)}
-            onDistrictChange={code => {
-              setDistrict(districts.find(item => String(item.code) === code) ?? null);
-              setCity(null);
-              setCities([]);
-            }}
-            onCityChange={id => setCity(cities.find(item => item.id === id) ?? null)}
-            onSearch={event => void searchCities(event)}
-            onConfirm={() => void confirmManual()}
-          />
-        )}
+        {step}
         <button className="secondary" type="button" onClick={onClose}>
           {text.close}
         </button>

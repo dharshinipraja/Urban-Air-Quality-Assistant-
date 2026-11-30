@@ -286,29 +286,56 @@ export async function reverseGeocode(
 ): Promise<ReverseLocation | null> {
   const coordinates = reverseSchema.safeParse(input);
   if (!coordinates.success) return null;
+  const result = reverseResponseSchema.safeParse(
+    await fetchNominatimJson(reverseUrl(coordinates.data), cacheOrigin)
+  );
+  if (!result.success) return null;
+  return mapReverseLocation(coordinates.data, result.data);
+}
+
+function reverseUrl(coordinates: z.infer<typeof reverseSchema>): URL {
   const url = new URL(REVERSE_URL);
   url.search = new URLSearchParams({
-    lat: String(coordinates.data.lat),
-    lon: String(coordinates.data.lon),
+    lat: String(coordinates.lat),
+    lon: String(coordinates.lon),
     format: 'jsonv2',
     addressdetails: '1',
     zoom: '18',
   }).toString();
-  const result = reverseResponseSchema.safeParse(await fetchNominatimJson(url, cacheOrigin));
-  if (!result.success) return null;
-  const address = result.data.address;
+  return url;
+}
+
+function mapReverseLocation(
+  coordinates: z.infer<typeof reverseSchema>,
+  result: z.infer<typeof reverseResponseSchema>
+): ReverseLocation {
+  const address = result.address;
   return {
-    id: `osm-${result.data.osm_type}-${result.data.osm_id}`,
-    latitude: coordinates.data.lat,
-    longitude: coordinates.data.lon,
-    address: result.data.display_name,
-    state: address.state ?? '',
-    district: address.state_district ?? address.district ?? address.county ?? '',
-    city: address.city ?? address.town ?? address.village ?? address.municipality ?? '',
-    locality: address.suburb ?? address.neighbourhood ?? '',
-    postcode: address.postcode ?? '',
-    countryCode: address.country_code?.toLowerCase() ?? '',
+    id: `osm-${result.osm_type}-${result.osm_id}`,
+    latitude: coordinates.lat,
+    longitude: coordinates.lon,
+    address: result.display_name,
+    state: firstAddressValue(address.state),
+    district: districtFromAddress(address),
+    city: cityFromAddress(address),
+    locality: firstAddressValue(address.suburb, address.neighbourhood),
+    postcode: firstAddressValue(address.postcode),
+    countryCode: firstAddressValue(address.country_code).toLowerCase(),
   };
+}
+
+type ReverseAddress = z.infer<typeof reverseResponseSchema>['address'];
+
+function firstAddressValue(...values: Array<string | undefined>): string {
+  return values.find(value => value !== undefined) ?? '';
+}
+
+function districtFromAddress(address: ReverseAddress): string {
+  return firstAddressValue(address.state_district, address.district, address.county);
+}
+
+function cityFromAddress(address: ReverseAddress): string {
+  return firstAddressValue(address.city, address.town, address.village, address.municipality);
 }
 
 /** Confirms reverse-geocoded coordinates agree with the selected state and district names. */
@@ -316,19 +343,30 @@ export async function validateLocation(
   input: unknown,
   cacheOrigin: string
 ): Promise<{ location: ReverseLocation; verified: boolean } | null> {
-  const schema = reverseSchema.extend({
-    state: z.string().trim().min(1).max(100),
-    district: z.string().trim().max(100).optional(),
-  });
-  const parsed = schema.safeParse(input);
+  const parsed = validationSchema.safeParse(input);
   if (!parsed.success) return null;
   const location = await reverseGeocode(parsed.data, cacheOrigin);
   if (!location || !location.state) return null;
   const stateMatches = normalizeName(location.state) === normalizeName(parsed.data.state);
   if (location.countryCode !== 'in') return { location, verified: false };
+  const boundaryMatches = await validateIndiaBoundary(parsed.data, location, cacheOrigin);
+  if (boundaryMatches === null) return null;
+  return { location, verified: stateMatches && boundaryMatches };
+}
+
+const validationSchema = reverseSchema.extend({
+  state: z.string().trim().min(1).max(100),
+  district: z.string().trim().max(100).optional(),
+});
+
+async function validateIndiaBoundary(
+  input: z.infer<typeof validationSchema>,
+  location: ReverseLocation,
+  cacheOrigin: string
+): Promise<boolean | null> {
   const boundaryUrl = new URL(INDIA_BOUNDARY_URL);
   boundaryUrl.search = new URLSearchParams({
-    geometry: `${parsed.data.lon},${parsed.data.lat}`,
+    geometry: `${input.lon},${input.lat}`,
     geometryType: 'esriGeometryPoint',
     inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects',
@@ -341,17 +379,12 @@ export async function validateLocation(
   );
   if (!boundary.success) return null;
   const feature = boundary.data.features[0]?.attributes;
-  const boundaryDistrictMatches = Boolean(
+  const boundaryDistrictMatches =
     feature &&
-    normalizeName(feature.district) === normalizeName(parsed.data.district ?? location.district)
-  );
-  const boundaryStateMatches = Boolean(
-    feature && normalizeName(feature.state) === normalizeName(parsed.data.state)
-  );
+    normalizeName(feature.district) === normalizeName(input.district ?? location.district);
+  const boundaryStateMatches =
+    feature && normalizeName(feature.state) === normalizeName(input.state);
   const indiaBoundary =
     feature?.country === 'IND' || feature?.country === 'IN' || feature?.country === 'India';
-  return {
-    location,
-    verified: stateMatches && boundaryStateMatches && boundaryDistrictMatches && indiaBoundary,
-  };
+  return Boolean(boundaryStateMatches && boundaryDistrictMatches && indiaBoundary);
 }

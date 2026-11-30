@@ -186,25 +186,34 @@ export async function fetchAirQuality(
   lon: number,
   cacheOrigin?: string
 ): Promise<AirQualityResult | null> {
-  if (
-    !Number.isFinite(lat) ||
-    lat < -90 ||
-    lat > 90 ||
-    !Number.isFinite(lon) ||
-    lon < -180 ||
-    lon > 180
-  )
-    return null;
+  if (!isValidCoordinates(lat, lon)) return null;
   const roundedLat = Number(lat.toFixed(3));
   const roundedLon = Number(lon.toFixed(3));
   const cache = cacheOrigin ? edgeCache() : null;
   const key = cache && cacheOrigin ? cacheRequest(cacheOrigin, roundedLat, roundedLon) : null;
-  if (cache && key) {
-    const cached = await readCached(cache, key);
-    if (cached) return cached;
-  }
+  const cached = cache && key ? await readCached(cache, key) : null;
+  if (cached) return cached;
+  return fetchAndCache(roundedLat, roundedLon, cache, key);
+}
 
-  const result = await fetchProvider(roundedLat, roundedLon);
+function isValidCoordinates(lat: number, lon: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    Number.isFinite(lon) &&
+    lon >= -180 &&
+    lon <= 180
+  );
+}
+
+async function fetchAndCache(
+  lat: number,
+  lon: number,
+  cache: EdgeCache | null,
+  key: Request | null
+): Promise<AirQualityResult | null> {
+  const result = await fetchProvider(lat, lon);
   if (result && cache && key) await writeCached(cache, key, result);
   return result;
 }

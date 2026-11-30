@@ -117,53 +117,57 @@ async function locationDirectory(request: Request): Promise<Response> {
   if (await isRequestRateLimited(request, new URL(request.url).pathname, LOCATION_RATE_LIMIT_MS))
     return json({ error: 'Please wait before making another location request.' }, 429);
   const url = new URL(request.url);
-  const cacheOrigin = url.origin;
-  if (url.pathname === '/api/locations/countries')
-    return json({ data: [{ id: 'IN', name: 'India', code: 'IN' }] });
-  if (url.pathname === '/api/locations/states') {
-    const states = await getStates(cacheOrigin);
-    return states
-      ? json({
-          data: states.data,
-          meta: {
-            source: 'Local Government Directory (LGD) via community mirror',
-            sourceDate: states.sourceDate,
-          },
-        })
-      : locationUnavailable();
-  }
-  if (url.pathname === '/api/locations/districts') {
-    const stateCode = z.coerce
-      .number()
-      .int()
-      .positive()
-      .safeParse(url.searchParams.get('state_id'));
-    if (!stateCode.success) return json({ error: 'A valid state identifier is required.' }, 400);
-    const districts = await getDistricts(stateCode.data, cacheOrigin);
-    return districts
-      ? json({
-          data: districts.data,
-          meta: {
-            source: 'Local Government Directory (LGD) via community mirror',
-            sourceDate: districts.sourceDate,
-          },
-        })
-      : locationUnavailable();
-  }
-  if (url.pathname === '/api/locations/cities') {
-    const parsed = cityQuerySchema.safeParse(Object.fromEntries(url.searchParams));
-    if (!parsed.success)
-      return json({ error: 'Enter a city or locality and select its state and district.' }, 400);
-    const states = await getStates(cacheOrigin);
-    const state = states?.data.find(item => item.code === parsed.data.state_id);
-    const districts = state ? await getDistricts(state.code, cacheOrigin) : null;
-    const district = districts?.data.find(item => item.code === parsed.data.district_id);
-    if (!state || !district)
-      return json({ error: 'The selected state and district do not match.' }, 400);
-    const cities = await searchCities(parsed.data.q, state.name, district.name, cacheOrigin);
-    return cities ? json({ data: cities }) : locationUnavailable();
-  }
-  return json({ error: 'Location route not found.' }, 404);
+  const handler = LOCATION_DIRECTORY_ROUTES[url.pathname];
+  return handler ? handler(url) : json({ error: 'Location route not found.' }, 404);
+}
+
+const LOCATION_DIRECTORY_ROUTES: Record<string, (url: URL) => Promise<Response>> = {
+  '/api/locations/countries': async () => json({ data: [{ id: 'IN', name: 'India', code: 'IN' }] }),
+  '/api/locations/states': serveStates,
+  '/api/locations/districts': serveDistricts,
+  '/api/locations/cities': serveCities,
+};
+
+async function serveStates(url: URL): Promise<Response> {
+  const states = await getStates(url.origin);
+  return states
+    ? json({
+        data: states.data,
+        meta: {
+          source: 'Local Government Directory (LGD) via community mirror',
+          sourceDate: states.sourceDate,
+        },
+      })
+    : locationUnavailable();
+}
+
+async function serveDistricts(url: URL): Promise<Response> {
+  const stateCode = z.coerce.number().int().positive().safeParse(url.searchParams.get('state_id'));
+  if (!stateCode.success) return json({ error: 'A valid state identifier is required.' }, 400);
+  const districts = await getDistricts(stateCode.data, url.origin);
+  return districts
+    ? json({
+        data: districts.data,
+        meta: {
+          source: 'Local Government Directory (LGD) via community mirror',
+          sourceDate: districts.sourceDate,
+        },
+      })
+    : locationUnavailable();
+}
+
+async function serveCities(url: URL): Promise<Response> {
+  const parsed = cityQuerySchema.safeParse(Object.fromEntries(url.searchParams));
+  if (!parsed.success)
+    return json({ error: 'Enter a city or locality and select its state and district.' }, 400);
+  const states = await getStates(url.origin);
+  const state = states?.data.find(item => item.code === parsed.data.state_id);
+  const districts = state ? await getDistricts(state.code, url.origin) : null;
+  const district = districts?.data.find(item => item.code === parsed.data.district_id);
+  if (!state || !district)
+    return json({ error: 'The selected state and district do not match.' }, 400);
+  const cities = await searchCities(parsed.data.q, state.name, district.name, url.origin);
+  return cities ? json({ data: cities }) : locationUnavailable();
 }
 
 /** Parses a bounded JSON location request without exposing provider errors. */
@@ -328,53 +332,66 @@ async function chat(request: Request, env: Env): Promise<Response> {
     return json({ error: 'Please wait before asking another question.' }, 429);
   const raw = await readBoundedText(request);
   if (raw === null) return json({ error: 'Request is too large or invalid.' }, 413);
+  return chatResponse(raw, env);
+}
+
+async function chatResponse(raw: string, env: Env): Promise<Response> {
   try {
     const parsed = chatSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) return json({ error: 'Enter a short air-quality question.' }, 400);
-    const language = parsed.data.language;
-    const isMedicalQuestion = MEDICAL_QUESTION_PATTERN.test(parsed.data.message);
-    const reply = isMedicalQuestion
-      ? CHAT_FALLBACKS[language].medical
-      : env.GEMINI_API_KEY
-        ? await geminiReply(parsed.data.message, language, env.GEMINI_API_KEY)
-        : null;
-    return json({
-      reply: reply ?? fallbackChatReply(parsed.data.message, language),
-      source: reply && !isMedicalQuestion ? 'gemini' : 'local',
-    });
+    return json(await createChatAnswer(parsed.data, env));
   } catch {
     return json({ error: 'Invalid JSON request.' }, 400);
   }
+}
+
+async function createChatAnswer(
+  data: z.infer<typeof chatSchema>,
+  env: Env
+): Promise<{ reply: string; source: 'gemini' | 'local' }> {
+  const { message, language } = data;
+  const medical = MEDICAL_QUESTION_PATTERN.test(message);
+  const generated = medical
+    ? CHAT_FALLBACKS[language].medical
+    : env.GEMINI_API_KEY
+      ? await geminiReply(message, language, env.GEMINI_API_KEY)
+      : null;
+  return {
+    reply: generated ?? fallbackChatReply(message, language),
+    source: generated && !medical ? 'gemini' : 'local',
+  };
 }
 
 /** Cloudflare Worker entrypoint serving the API and static single-page app. */
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
-      const path = new URL(request.url).pathname;
-      let response: Response;
-      if (request.method === 'GET' && path === '/api/health')
-        response = json({ status: 'ok', service: 'urban-air-worker' });
-      else if (request.method === 'GET' && path === '/api/advice') response = await advice(request);
-      else if (request.method === 'GET' && path.startsWith('/api/locations/'))
-        response = await locationDirectory(request);
-      else if (request.method === 'POST' && path === '/api/location/reverse-geocode')
-        response = await locationAction(request, 'reverse');
-      else if (request.method === 'POST' && path === '/api/location/validate')
-        response = await locationAction(request, 'validate');
-      else if (request.method === 'POST' && path === '/api/chat')
-        response = await chat(request, env);
-      else if (path.startsWith('/api/')) response = json({ error: 'Not found.' }, 404);
-      else
-        response = env.ASSETS
-          ? await env.ASSETS.fetch(request)
-          : new Response('Urban Air API is running.');
-      return secureResponse(response);
+      return secureResponse(await routeRequest(request, env));
     } catch {
       return json({ error: 'The service could not complete this request.' }, 500);
     }
   },
 };
+
+type ApiRoute = (request: Request, env: Env) => Promise<Response>;
+
+const API_ROUTES: Record<string, ApiRoute> = {
+  'GET /api/health': async () => json({ status: 'ok', service: 'urban-air-worker' }),
+  'GET /api/advice': request => advice(request),
+  'POST /api/location/reverse-geocode': request => locationAction(request, 'reverse'),
+  'POST /api/location/validate': request => locationAction(request, 'validate'),
+  'POST /api/chat': (request, env) => chat(request, env),
+};
+
+async function routeRequest(request: Request, env: Env): Promise<Response> {
+  const path = new URL(request.url).pathname;
+  const route = API_ROUTES[`${request.method} ${path}`];
+  if (route) return route(request, env);
+  if (request.method === 'GET' && path.startsWith('/api/locations/'))
+    return locationDirectory(request);
+  if (path.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
+  return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Urban Air API is running.');
+}
 
 export default worker;
 

@@ -42,7 +42,9 @@ function isOptionalMember<const T extends readonly string[]>(
 }
 
 function hasValidProfileFlags(record: Record<string, unknown>): boolean {
-  return BOOLEAN_FIELDS.every(field => record[field] === undefined || typeof record[field] === 'boolean');
+  return BOOLEAN_FIELDS.every(
+    field => record[field] === undefined || typeof record[field] === 'boolean'
+  );
 }
 
 /** Safely reads browser-only household preferences, discarding malformed data. */
