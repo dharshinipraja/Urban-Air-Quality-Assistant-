@@ -95,10 +95,10 @@ export default function App(): JSX.Element {
   useEffect(() => {
     if (Object.keys(profile).length > 0) saveProfile(profile);
   }, [profile]);
-  const updateProfile = (key: keyof Profile, value: Profile[keyof Profile]): void => {
+  function updateProfile(key: keyof Profile, value: Profile[keyof Profile]): void {
     setProfile(current => ({ ...current, [key]: value }));
-  };
-  const refresh = async (requestController?: AbortController): Promise<void> => {
+  }
+  async function refresh(requestController?: AbortController): Promise<void> {
     activeRequest.current?.abort();
     const controller = requestController ?? new AbortController();
     activeRequest.current = controller;
@@ -155,18 +155,32 @@ export default function App(): JSX.Element {
         setLoading(false);
       }
     }
-  };
+  }
   useEffect(() => {
     const controller = new AbortController();
     void refresh(controller);
     return () => controller.abort();
-  }, [place, profile]);
+  }, [
+    place.lat,
+    place.lon,
+    place.name,
+    profile.commuteMode,
+    profile.hasPurifier,
+    profile.homeType,
+    profile.cookingFuel,
+    profile.hasChildren,
+    profile.hasElderly,
+    profile.hasRespiratoryCondition,
+    profile.pregnancy,
+  ]);
   useEffect(() => {
-    const offline = (): void => setStatus('offline');
+    function offline(): void {
+      setStatus('offline');
+    }
     window.addEventListener('offline', offline);
     return () => window.removeEventListener('offline', offline);
   }, []);
-  const onLocationConfirmed = (selected: SavedPlace): void => {
+  function onLocationConfirmed(selected: SavedPlace): void {
     saveLocation(selected);
     setPlace(selected);
     setAdvice(buildAdvice(selected.name, 100, 35));
@@ -174,8 +188,8 @@ export default function App(): JSX.Element {
     setForecast([]);
     setLocationDialogOpen(false);
     setStatus('location');
-  };
-  const clear = (): void => {
+  }
+  function clear(): void {
     clearProfile();
     clearLocation();
     clearCachedReading();
@@ -186,7 +200,7 @@ export default function App(): JSX.Element {
     setMeasurement(undefined);
     setForecast([]);
     setStatus('cleared');
-  };
+  }
   const statusMessage = {
     none: '',
     live: copy.updatedLive,
@@ -240,7 +254,7 @@ export default function App(): JSX.Element {
             </p>
             {accuracyLabel && <p className="notice">{accuracyLabel}</p>}
             {sensitive && <p className="notice">{copy.medicalNote}</p>}
-            <Suspense fallback={<div className="skeleton" aria-label={copy.forecast} />}>
+            <Suspense fallback={<div className="skeleton" role="img" aria-label={copy.forecast} />}>
               <ForecastChart points={forecast} labels={copy} />
             </Suspense>
             <RecommendationGroups

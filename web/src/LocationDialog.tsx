@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CitySuggestion, AdministrativeOption, SavedPlace } from './locationTypes';
 import type { Language } from './i18n';
 
@@ -221,6 +221,18 @@ export function LocationDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const loadStates = useCallback(async (): Promise<void> => {
+    try {
+      const response = await fetch('/api/locations/states');
+      const result = (await response.json()) as { data?: AdministrativeOption[] };
+      if (!response.ok || !result.data) throw new Error();
+      setStates(result.data);
+    } catch {
+      setError(text.noStates);
+    }
+  }, [text.noStates]);
   const filteredStates = useMemo(
     () => states.filter(item => item.name.toLowerCase().includes(stateSearch.toLowerCase())),
     [states, stateSearch]
@@ -232,15 +244,16 @@ export function LocationDialog({
 
   useEffect(() => {
     void loadStates();
-  }, []);
+  }, [loadStates]);
   useEffect(() => {
+    const previouslyFocusedElement = document.activeElement;
     const dialog = dialogRef.current;
     const first = dialog?.querySelector<HTMLElement>('button, input, select');
     first?.focus();
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
-    };
-    const onTab = (event: KeyboardEvent): void => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') onCloseRef.current();
+    }
+    function onTab(event: KeyboardEvent): void {
       if (event.key !== 'Tab' || !dialog) return;
       const elements = Array.from(
         dialog.querySelectorAll<HTMLElement>(
@@ -256,25 +269,18 @@ export function LocationDialog({
         event.preventDefault();
         firstElement?.focus();
       }
-    };
-    const handleKeyDown = (event: KeyboardEvent): void => {
+    }
+    function handleKeyDown(event: KeyboardEvent): void {
       onKeyDown(event);
       onTab(event);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
-  async function loadStates(): Promise<void> {
-    try {
-      const response = await fetch('/api/locations/states');
-      const result = (await response.json()) as { data?: AdministrativeOption[] };
-      if (!response.ok || !result.data) throw new Error();
-      setStates(result.data);
-    } catch {
-      setError(text.noStates);
     }
-  }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocusedElement instanceof HTMLElement && previouslyFocusedElement.isConnected)
+        previouslyFocusedElement.focus();
+    };
+  }, []);
 
   async function chooseState(code: string): Promise<void> {
     const selected = states.find(item => String(item.code) === code) ?? null;

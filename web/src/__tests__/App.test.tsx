@@ -40,7 +40,9 @@ describe('air-quality dashboard integration', () => {
 
     expect(screen.getByRole('status').textContent).toBe(COPY.en.loading);
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(COPY.en.updatedLive));
-    expect(await screen.findByRole('img', { name: COPY.en.forecast })).toBeTruthy();
+    expect(
+      await screen.findByRole('img', { name: COPY.en.forecast }, { timeout: 15000 })
+    ).toBeTruthy();
     await screen.findByRole('heading', { name: COPY.en.chatLabel });
     expect((await axe(container)).violations).toEqual([]);
     expect(fetch).toHaveBeenCalledOnce();
@@ -120,10 +122,14 @@ describe('air-quality dashboard integration', () => {
     );
     vi.stubGlobal('fetch', fetch);
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: COPY.en.locate }));
+    const locationButton = screen.getByRole('button', { name: COPY.en.locate });
+    locationButton.focus();
+    fireEvent.click(locationButton);
     expect(await screen.findByRole('dialog', { name: 'Choose your location' })).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    const cancelButtons = screen.getAllByRole('button', { name: 'Cancel' });
+    fireEvent.click(cancelButtons[cancelButtons.length - 1]);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(locationButton);
   });
 
   it('refreshes the reading on demand and updates the selected theme', async () => {

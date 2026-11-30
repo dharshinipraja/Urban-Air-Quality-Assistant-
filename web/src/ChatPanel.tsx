@@ -52,7 +52,7 @@ export default function ChatPanel({ language }: { language: Language }): JSX.Ele
   useEffect(() => {
     setReply(copy.chatIntro);
   }, [copy.chatIntro]);
-  const send = async (event: React.FormEvent): Promise<void> => {
+  async function send(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     const question = message.trim();
     if (!question) return;
@@ -77,7 +77,7 @@ export default function ChatPanel({ language }: { language: Language }): JSX.Ele
       setMessage('');
       setBusy(false);
     }
-  };
+  }
   return (
     <aside className={`chat${minimized ? ' chat-minimized' : ''}`} aria-label={copy.chatLabel}>
       <header className="chat-header">

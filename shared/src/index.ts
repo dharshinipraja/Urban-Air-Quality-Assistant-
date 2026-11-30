@@ -56,7 +56,7 @@ function recommendationImpact(exposureImpact: string): Recommendation['impact'] 
   return { exposureImpact, basis: QUALITATIVE_IMPACT_BASIS };
 }
 
-const categoryFor = (aqi: number): { category: string; risk: string } => {
+function categoryFor(aqi: number): { category: string; risk: string } {
   if (aqi <= 50) return { category: 'Good', risk: 'Low' };
   if (aqi <= 100) return { category: 'Moderate', risk: 'Moderate' };
   if (aqi <= 150)
@@ -64,7 +64,7 @@ const categoryFor = (aqi: number): { category: string; risk: string } => {
   if (aqi <= 200) return { category: 'Unhealthy', risk: 'High' };
   if (aqi <= 300) return { category: 'Very unhealthy', risk: 'Very high' };
   return { category: 'Hazardous', risk: 'Emergency-level' };
-};
+}
 
 /** Converts an AQI-style score and household profile into transparent, local advice. */
 export function buildAdvice(

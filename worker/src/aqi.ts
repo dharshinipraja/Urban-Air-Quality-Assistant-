@@ -68,7 +68,8 @@ export function pm25ToAqi(value: number): number {
   const concentration =
     Math.floor(Math.max(0, value) * PM25_DECIMAL_SCALE + PM25_TRUNCATION_EPSILON) /
     PM25_DECIMAL_SCALE;
-  const point = AQI_POINTS.find(entry => concentration <= entry[1]) ?? AQI_POINTS.at(-1)!;
+  const point =
+    AQI_POINTS.find(entry => concentration <= entry[1]) ?? AQI_POINTS[AQI_POINTS.length - 1];
   const interpolated =
     ((point[3] - point[2]) / (point[1] - point[0])) *
       (Math.min(concentration, MAX_PM25_FOR_AQI_500) - point[0]) +

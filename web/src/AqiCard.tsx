@@ -102,14 +102,14 @@ export function AqiCard({
       </div>
       <p>{summary}</p>
       {pollutants.length > 0 && (
-        <div className="pollutants" aria-label={labels.pollutants}>
-          <h3>{labels.pollutants}</h3>
+        <section className="pollutants" aria-labelledby="pollutants-title">
+          <h3 id="pollutants-title">{labels.pollutants}</h3>
           {pollutants.map(([name, value]) => (
             <p key={name}>
               <strong>{name}</strong> {value === null ? '—' : value.toFixed(1)}
             </p>
           ))}
-        </div>
+        </section>
       )}
       <div className="aqi-meta">
         <button
