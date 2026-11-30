@@ -1,0 +1,9 @@
+---
+engines:
+  lizard:
+    exclude_paths:
+      - 'package-lock.json'
+      - 'pnpm-lock.yaml'
+      - 'shared/src/__tests__/**'
+      - 'web/src/__tests__/**'
+      - 'worker/src/__tests__/**'

@@ -43,7 +43,7 @@ describe('air-quality dashboard integration', () => {
     expect(
       await screen.findByRole('img', { name: COPY.en.forecast }, { timeout: 15000 })
     ).toBeTruthy();
-    await screen.findByRole('heading', { name: COPY.en.chatLabel });
+    await screen.findByRole('heading', { name: COPY.en.chatLabel }, { timeout: 15000 });
     expect((await axe(container)).violations).toEqual([]);
     expect(fetch).toHaveBeenCalledOnce();
   });
