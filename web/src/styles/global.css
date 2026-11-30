@@ -433,7 +433,7 @@ select {
   min-width: 0;
 }
 
-@media (min-width: 56.25rem) {
+@media (width >= 56.25rem) {
   .dashboard {
     grid-template-columns: minmax(18rem, 0.58fr) minmax(0, 1fr);
     align-items: start;
