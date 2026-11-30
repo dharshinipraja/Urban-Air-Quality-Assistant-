@@ -66,7 +66,7 @@ Vitest covers the shared decision engine, browser storage and UI flows, Worker A
 
 ## Setup and deployment
 
-Requires Node.js 22.12 or newer (required by the current Wrangler release).
+Requires Node.js 22.19 or newer. The test environment's `undici` dependency requires this version; Wrangler requires Node.js 22.12 or newer.
 
 ```bash
 npm install
