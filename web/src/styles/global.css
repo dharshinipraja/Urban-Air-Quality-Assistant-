@@ -504,7 +504,6 @@ select {
   gap: var(--s2);
 }
 
-.location-manual input,
 .location-manual select {
   min-height: 2.75rem;
   border: 1px solid var(--border);
@@ -514,23 +513,15 @@ select {
   background: var(--surface);
 }
 
-.location-manual form {
+.location-country {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s2);
-  align-items: end;
 }
 
 .location-dialog [role='alert'] {
   padding: var(--s3);
   border-left: 4px solid var(--focus);
   background: var(--surface-alt);
-}
-
-@media (width <= 35rem) {
-  .location-manual form {
-    grid-template-columns: 1fr;
-  }
 }
 
 .location-button {

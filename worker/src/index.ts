@@ -49,7 +49,7 @@ const chatSchema = z.object({
   language: z.enum(['en', 'hi', 'ta']).default('en'),
 });
 const cityQuerySchema = z.object({
-  q: z.string().trim().min(2).max(80),
+  q: z.string().trim().min(2).max(80).optional(),
   state_id: z.coerce.number().int().positive(),
   district_id: z.coerce.number().int().positive(),
 });
@@ -166,7 +166,12 @@ async function serveCities(url: URL): Promise<Response> {
   const district = districts?.data.find(item => item.code === parsed.data.district_id);
   if (!state || !district)
     return json({ error: 'The selected state and district do not match.' }, 400);
-  const cities = await searchCities(parsed.data.q, state.name, district.name, url.origin);
+  const cities = await searchCities(
+    parsed.data.q ?? district.name,
+    state.name,
+    district.name,
+    url.origin
+  );
   return cities ? json({ data: cities }) : locationUnavailable();
 }
 

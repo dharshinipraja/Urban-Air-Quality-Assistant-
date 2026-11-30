@@ -25,9 +25,6 @@ export function LocationDialog({
   const [districts, setDistricts] = useState<AdministrativeOption[]>([]);
   const [state, setState] = useState<AdministrativeOption | null>(null);
   const [district, setDistrict] = useState<AdministrativeOption | null>(null);
-  const [stateSearch, setStateSearch] = useState('');
-  const [districtSearch, setDistrictSearch] = useState('');
-  const [query, setQuery] = useState('');
   const [cities, setCities] = useState<CitySuggestion[]>([]);
   const [city, setCity] = useState<CitySuggestion | null>(null);
   const [detected, setDetected] = useState<ReverseResult | null>(null);
@@ -106,21 +103,19 @@ export function LocationDialog({
     }
   }
 
-  async function searchCities(event: React.FormEvent): Promise<void> {
-    event.preventDefault();
-    if (!state || !district || query.trim().length < 2) {
-      setError(text.placeRequired);
-      return;
-    }
-    setBusy(true);
-    setError('');
-    setCities([]);
+  async function chooseDistrict(code: string): Promise<void> {
+    if (!state) return;
+    const selected = districts.find(item => String(item.code) === code) ?? null;
+    setDistrict(selected);
     setCity(null);
+    setCities([]);
+    setError('');
+    if (!selected) return;
+    setBusy(true);
     try {
       const params = new URLSearchParams({
-        q: query.trim(),
         state_id: String(state.code),
-        district_id: String(district.code),
+        district_id: String(selected.code),
       });
       const response = await fetch(`/api/locations/cities?${params}`);
       const result = (await response.json()) as { data?: CitySuggestion[]; error?: string };
@@ -312,22 +307,11 @@ export function LocationDialog({
           states={states}
           districts={districts}
           cities={cities}
-          stateSearch={stateSearch}
-          districtSearch={districtSearch}
-          query={query}
           busy={busy}
           error={error}
-          onStateSearchChange={setStateSearch}
-          onDistrictSearchChange={setDistrictSearch}
-          onQueryChange={setQuery}
           onStateChange={code => void chooseState(code)}
-          onDistrictChange={code => {
-            setDistrict(districts.find(item => String(item.code) === code) ?? null);
-            setCity(null);
-            setCities([]);
-          }}
+          onDistrictChange={code => void chooseDistrict(code)}
           onCityChange={id => setCity(cities.find(item => item.id === id) ?? null)}
-          onSearch={event => void searchCities(event)}
           onConfirm={() => void confirmManual()}
         />
       );

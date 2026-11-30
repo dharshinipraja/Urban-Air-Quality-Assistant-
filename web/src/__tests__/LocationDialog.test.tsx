@@ -56,11 +56,8 @@ describe('location selection dialog', () => {
     fireEvent.change(selectors[0], { target: { value: '32' } });
     await screen.findByRole('option', { name: 'Ernakulam' });
     fireEvent.change(selectors[1], { target: { value: '607' } });
-    fireEvent.change(screen.getByPlaceholderText('Type a city or locality, then search'), {
-      target: { value: 'Kochi' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByRole('option', { name: 'Kochi, Ernakulam, Kerala' });
+    expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.change(screen.getAllByRole('combobox')[2], { target: { value: 'geonames-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm and save location' }));
 
